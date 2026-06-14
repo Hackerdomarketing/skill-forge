@@ -16,3 +16,10 @@ node_modules/
 
 # Logs
 *.log
+
+# IDE/editor local
+.vscode/
+.idea/
+
+# Workspace de execução (outputs de experimentos do usuário)
+workspace/

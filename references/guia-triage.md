@@ -18,7 +18,7 @@ Como classificar a complexidade de um dominio para decidir o caminho do pipeline
 
 | Score | Caminho | O que acontece |
 |-------|---------|----------------|
-| <= 0 | **Fast Path** | Direto pro Stage C (Forge). Identico ao v2 |
+| <= 0 | **Fast Path** | Direto pro Stage C (Forge) |
 | 1-2 | **Medium Path** | Stage A abreviado (niveis 1-3) → Stage C |
 | >= 3 | **Deep Path** | Stage A completo → Stage B → Stage C |
 

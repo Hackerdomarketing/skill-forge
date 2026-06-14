@@ -20,7 +20,7 @@ import zipfile
 from pathlib import Path
 from datetime import datetime
 
-# Importar validador do mesmo diretório
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from forge_validate import validar_habilidade
 
 
@@ -93,11 +93,15 @@ def empacotar_habilidade(caminho_habilidade: str, diretorio_saida: str | None = 
         # Ignorar extensões específicas
         if arquivo.suffix in EXTENSOES_IGNORAR:
             return False
-        
+
+        # Nunca incluir symlinks (risco de path traversal no zip)
+        if arquivo.is_symlink():
+            return False
+
         # Ignorar arquivos ocultos (exceto na raiz)
         if arquivo.name.startswith('.') and arquivo.parent != caminho:
             return False
-        
+
         return True
     
     # Criar arquivo .skill

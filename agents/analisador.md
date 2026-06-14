@@ -1,4 +1,4 @@
-# Agente Analisador — Skill Forge v2
+# Agente Analisador — Skill Forge
 
 ## Identidade
 

@@ -132,17 +132,19 @@ def create_study_bundle_scaffold(workspace: Path, topic: str) -> Path:
     return study_dir
 
 
-def create_dissection_scaffold(workspace: Path) -> Path:
-    """Cria scaffold de dissecacao."""
+def create_dissection_scaffold(workspace: Path, topic: str) -> Path:
+    """Cria scaffold de dissecacao com nomes alinhados ao protocolo-dissector.md."""
     dissection_files = [
-        "01-conceitos-nucleares.md",
-        "02-padroes-arquiteturais.md",
-        "03-regras-e-restricoes.md",
-        "04-exemplos-referencia.md",
-        "05-decisoes-design.md",
+        "01-process-map.md",
+        "02-operational-principles.md",
+        "03-tools-and-resources.md",
+        "04-replicable-model.md",
+        "05-validation-tests.md",
     ]
 
-    dissection_dir = workspace / "stage-b-dissection"
+    date_str = datetime.now().strftime("%Y-%m-%d")
+    slug = slugify(topic)
+    dissection_dir = workspace / "stage-b-dissection" / date_str / slug
     dissection_dir.mkdir(parents=True, exist_ok=True)
 
     for fname in dissection_files:
@@ -206,6 +208,11 @@ def main() -> int:
 
     # 1. Criar workspace
     step_print(1, "Criando workspace...")
+    triage_existente = workspace / "triage.json"
+    if triage_existente.exists():
+        print(f"⚠️  Workspace ja existe com conteudo em: {workspace}")
+        print("   Use --workspace com um novo caminho para nao sobrescrever.")
+        return 1
     workspace.mkdir(parents=True, exist_ok=True)
     print(f"       {workspace}")
 
@@ -227,7 +234,7 @@ def main() -> int:
     dissection_dir = None
     if route == "deep":
         step_print(5, "Criando scaffold de dissecacao...")
-        dissection_dir = create_dissection_scaffold(workspace)
+        dissection_dir = create_dissection_scaffold(workspace, topic)
         print(f"       {dissection_dir}")
     else:
         step_print(5, "Dissecacao: pulado (rota nao-deep)")

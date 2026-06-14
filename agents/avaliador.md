@@ -1,4 +1,4 @@
-# Agente Avaliador — Skill Forge v2
+# Agente Avaliador — Skill Forge
 
 ## Identidade
 

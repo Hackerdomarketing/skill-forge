@@ -2,6 +2,23 @@
 
 O frontmatter é o **gatilho** da habilidade. A descrição é a única informação que o Claude vê antes de decidir se carrega a habilidade completa. Uma descrição efetiva determina se a habilidade será acionada nos momentos certos.
 
+## Campos Obrigatórios no Frontmatter
+
+Todo SKILL.md deve ter os seguintes campos:
+
+```yaml
+---
+name: nome-da-skill
+description: "..."
+author: Nome do Autor        # coletado na Fase 1 da Descoberta
+created: YYYY-MM-DD          # data de criação (capturada automaticamente)
+---
+```
+
+Campos opcionais: `license`, `pipeline`.
+
+---
+
 ## Anatomia de uma Descrição Efetiva
 
 ```
@@ -22,6 +39,8 @@ A descrição deve responder duas perguntas:
 ---
 name: docx
 description: "Criação, edição e análise abrangente de documentos com suporte para controle de alterações, comentários, preservação de formatação e extração de texto. Usar quando Claude precisar trabalhar com documentos profissionais (arquivos .docx) para: (1) Criar novos documentos, (2) Modificar ou editar conteúdo, (3) Trabalhar com controle de alterações, (4) Adicionar comentários, ou qualquer outra tarefa de documentos"
+author: Rafa Marks
+created: 2026-01-15
 ---
 ```
 

@@ -85,12 +85,14 @@ def carregar_registry() -> dict:
 
 
 def salvar_registry(registry: dict) -> None:
-    """Salva o registro de deploys."""
+    """Salva o registro de deploys atomicamente via arquivo temporário."""
     REGISTRY_PATH.parent.mkdir(parents=True, exist_ok=True)
-    REGISTRY_PATH.write_text(
+    tmp = REGISTRY_PATH.with_suffix('.tmp')
+    tmp.write_text(
         json.dumps(registry, indent=2, ensure_ascii=False) + '\n',
         encoding='utf-8'
     )
+    tmp.replace(REGISTRY_PATH)
 
 
 def validar_projeto(caminho: Path) -> tuple[bool, str]:
@@ -145,7 +147,10 @@ def injetar_skill_em_agentes(
     if not agents_dir.exists():
         return [("(nenhum)", False, "Diretorio .claude/agents/ nao encontrado")]
 
-    pattern = re.compile(filtro, re.IGNORECASE)
+    try:
+        pattern = re.compile(filtro, re.IGNORECASE)
+    except re.error as e:
+        return [("(erro)", False, f"Regex de filtro inválida: {e}")]
 
     for agent_file in sorted(agents_dir.glob('*.md')):
         nome = agent_file.name
@@ -169,7 +174,11 @@ def injetar_skill_em_agentes(
         # Injetar no frontmatter
         if conteudo.startswith('---'):
             # Encontrar o fechamento do frontmatter
-            fim_frontmatter = conteudo.index('---', 3)
+            try:
+                fim_frontmatter = conteudo.index('---', 3)
+            except ValueError:
+                resultados.append((nome, False, "frontmatter sem fechamento, pulando"))
+                continue
             frontmatter = conteudo[3:fim_frontmatter]
 
             # Verificar se ja tem campo skills
@@ -221,14 +230,25 @@ def git_commit_push(caminho_projeto: Path, push: bool = False, dry_run: bool = F
                 msg += " e faria push"
             return True, msg
 
-        # Git add dos arquivos conhecidos
+        # Verificar branch atual antes do push
+        if push:
+            branch_result = subprocess.run(
+                ['git', 'rev-parse', '--abbrev-ref', 'HEAD'],
+                cwd=caminho_projeto, capture_output=True, text=True
+            )
+            branch_atual = branch_result.stdout.strip()
+            if branch_atual in ('main', 'master'):
+                return False, f"Push bloqueado: branch '{branch_atual}' é protegida. Use --allow-main para forçar."
+
+        # Git add apenas dos arquivos modificados por este script
         subprocess.run(['git', 'add', 'CLAUDE.md'], cwd=caminho_projeto, capture_output=True)
         agents_dir = caminho_projeto / '.claude' / 'agents'
         if agents_dir.exists():
-            subprocess.run(
-                ['git', 'add', '.claude/agents/'],
-                cwd=caminho_projeto, capture_output=True
-            )
+            for agent_file in agents_dir.glob('*.md'):
+                subprocess.run(
+                    ['git', 'add', str(agent_file.relative_to(caminho_projeto))],
+                    cwd=caminho_projeto, capture_output=True
+                )
 
         # Commit
         msg = "feat: integrar Skill Forge v3 para criacao de skills"
@@ -283,7 +303,7 @@ def deploy_projeto(
     # 2. CLAUDE.md
     print("1. CLAUDE.md")
     modificado, msg = injetar_claude_md(caminho_projeto, dry_run)
-    status = "✅" if modificado else "✅"
+    status = "✅" if modificado else "⏭️"
     print(f"   {status} {msg}")
     if modificado:
         alteracoes += 1
@@ -525,7 +545,7 @@ def main():
     if args.setup:
         print("\n🔧 Skill Forge — Setup Global\n")
         modificado, msg = setup_global_triggers(dry_run=args.dry_run)
-        icone = "✅" if modificado else "✅"
+        icone = "✅" if modificado else "⏭️"
         print(f"   {icone} {msg}")
         if not args.dry_run and modificado:
             print("\n   Triggers instalados! Agora frases como:")

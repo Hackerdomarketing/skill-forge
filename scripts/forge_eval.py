@@ -116,12 +116,15 @@ class ExecutorDeEval:
         Returns:
             Dicionário com output, stderr, duration_ms, total_tokens, exit_code
         """
-        # Montar comando base
-        cmd = ["claude", "-p"]
+        # Montar comando base — respeitar CLAUDE_BIN para instalaçoes nao-padrao
+        import os
+        claude_bin = os.environ.get("CLAUDE_BIN", "claude")
+        cmd = [claude_bin, "-p"]
 
-        # Adicionar skill se necessário
-        if usar_skill:
-            cmd.extend(["--skill", str(self.skill_path)])
+        # Skills em ~/.claude/skills/ são auto-descobertas pelo Claude — sem flag
+        # Para rodar SEM skill (controle), desabilitar slash commands explicitamente
+        if not usar_skill:
+            cmd.append("--disable-slash-commands")
 
         # Adicionar arquivos de contexto se existirem
         for arquivo in arquivos:

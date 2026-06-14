@@ -30,7 +30,7 @@ Para cada sinal abaixo, determinar se aplica (com evidencia concreta):
 
 ### Passo 2 — Somar e classificar
 
-- Score <= 0: **Fast Path** (direto pro Forge, identico ao v2)
+- Score <= 0: **Fast Path** (direto pro Forge)
 - Score 1-2: **Medium Path** (Estudador abreviado → Forge)
 - Score >= 3: **Deep Path** (Estudador completo → Dissector → Forge)
 

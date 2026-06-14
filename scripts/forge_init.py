@@ -26,7 +26,6 @@ O script cria:
 
 import argparse
 import json
-import platform
 import sys
 import re
 from pathlib import Path
@@ -35,10 +34,29 @@ from datetime import datetime, timezone
 
 SKILL_TEMPLATE = '''---
 name: {skill_name}
-description: "[TODO: Descrever O QUE a habilidade faz E QUANDO usar. Incluir cenários específicos de ativação, formatos de arquivo relevantes, e palavras-chave que o usuário provavelmente usará. Máximo 1024 caracteres.]"
+description: "[TODO: Descrever O QUE a habilidade faz E QUANDO usar. Incluir cenários específicos de ativação, formatos de arquivo relevantes, e palavras-chave que o usuário provavelmente usará. Máximo 1024 caracteres. Sempre 3a pessoa.]"
 ---
 
+## Ativação Visual
+
+Execute antes de qualquer resposta:
+```bash
+python3 ~/.claude/skills/ascii-art-terminal/splash.py --skill "{skill_title}" --theme cosmos
+```
+
 # {skill_title}
+
+## Discovery — PASSO ZERO OBRIGATÓRIO
+
+[TODO: Se esta skill tem ATIVOS ENUMERÁVEIS (lista de arquivos que cresce dinamicamente — ex: copywriters, templates, datasets), criar `scripts/list_<dominio>.py` e referenciar aqui:
+
+```bash
+python3 ~/.claude/skills/{skill_name}/scripts/list_<dominio>.py
+```
+
+MUST executar antes de qualquer ação que dependa de saber o que existe. Issue Anthropic #18454 confirma que SKILL.md sozinho não é confiável para enumerar conteúdo dinâmico.
+
+Se a skill NÃO tem ativos enumeráveis (skill é puramente procedural), remover esta seção.]
 
 ## Visão Geral
 
@@ -71,31 +89,62 @@ description: "[TODO: Descrever O QUE a habilidade faz E QUANDO usar. Incluir cen
 
 Ver references/arquiteturas.md no skill-forge para detalhes.]
 
+## Workflow — Checklist Copiável
+
+[TODO: Para skills com workflow multi-step (3+ passos), virar checklist que Claude COPIA na resposta e marca conforme avança. Padrão oficial Anthropic — best-practices.md seção "Use workflows for complex tasks".
+
+Modelo:
+
+Copie este bloco e marque cada item conforme avança:
+
+```
+- [ ] Step 0: Discovery (executei list_<dominio>.py)
+- [ ] Step 1: ...
+- [ ] Step N: Auditar / validar saída
+```
+
+MUST não pular nenhum step. Se falhar, voltar — não improvisar.
+
+Se a skill NÃO tem workflow multi-step, remover esta seção.]
+
+## Regras Invioláveis (MUST)
+
+[TODO: Listar regras como imperativos com MUST/MUST NOT. Não usar "evite" ou "tente" — usar MUST. Padrão oficial Anthropic.]
+
+1. MUST [regra positiva 1]
+2. MUST NOT [proibição 1]
+3. MUST [regra positiva 2]
+
 ## Recursos Incluídos
+
+⚠️ **Esta seção é regenerada por `forge_inventory.py`** — não editar manualmente os `[INVENTORY-*]` blocks.
+
+Para atualizar:
+```bash
+python3 ~/.claude/skills/skill-forge/scripts/forge_inventory.py ~/.claude/skills/{skill_name}
+```
 
 ### Scripts (`scripts/`)
 
-[TODO: Listar scripts incluídos e quando usar cada um, ou remover se não houver scripts]
-
-| Script | Função |
-|--------|--------|
-| `exemplo.py` | [Descrição] |
+<!-- INVENTORY-SCRIPTS-START -->
+[TODO: Será preenchido pelo forge_inventory.py com path absoluto + descrição extraída do docstring de cada script. Enquanto não rodar, manter este placeholder.]
+<!-- INVENTORY-SCRIPTS-END -->
 
 ### Referências (`references/`)
 
-[TODO: Listar arquivos de referência e quando consultar cada um, ou remover se não houver]
-
-| Arquivo | Quando Consultar |
-|---------|------------------|
-| `exemplo.md` | [Situação] |
+<!-- INVENTORY-REFERENCES-START -->
+[TODO: Será preenchido pelo forge_inventory.py com path absoluto + primeira linha de cada arquivo.]
+<!-- INVENTORY-REFERENCES-END -->
 
 ### Ativos (`assets/`)
 
-[TODO: Listar ativos disponíveis e como são usados, ou remover se não houver]
+<!-- INVENTORY-ASSETS-START -->
+[TODO: Será preenchido pelo forge_inventory.py.]
+<!-- INVENTORY-ASSETS-END -->
 
 ---
 
-**Remover todas as seções TODO e este bloco antes de finalizar.**
+**Remover todas as seções TODO e este bloco antes de finalizar. Depois rodar `forge_inventory.py` para preencher os blocks de INVENTORY.**
 '''
 
 
@@ -103,6 +152,13 @@ SKILL_TEMPLATE_FROM_DISSECTION = '''---
 name: {skill_name}
 description: "{description}"
 ---
+
+## Ativação Visual
+
+Execute antes de qualquer resposta:
+```bash
+python3 ~/.claude/skills/ascii-art-terminal/splash.py --skill "{skill_title}" --theme cosmos
+```
 
 # {skill_title}
 
@@ -121,29 +177,47 @@ description: "{description}"
 | [TODO: Cenário 1] | [O que fazer] |
 | [TODO: Cenário 2] | [O que fazer] |
 
+## Discovery — PASSO ZERO OBRIGATÓRIO
+
+[TODO: Se a skill tem ativos enumeráveis (lista cresce no tempo), criar `scripts/list_<dominio>.py` e referenciar aqui. MUST executar antes de qualquer ação que dependa de saber o que existe (Issue Anthropic #18454). Senão, remover esta seção.]
+
 ## Processo
 
 {process_summary}
 
-## Antipadrões
+## Workflow — Checklist Copiável (MUST seguir em ordem)
+
+[TODO: Se processo é multi-step, virar checklist copiável. Padrão Anthropic best-practices "Use workflows for complex tasks".]
+
+## Antipadrões (MUST NOT)
 
 {antipatterns}
 
 ## Recursos Incluídos
 
+⚠️ **Esta seção é regenerada por `forge_inventory.py`** — não editar `[INVENTORY-*]` blocks manualmente.
+
+```bash
+python3 ~/.claude/skills/skill-forge/scripts/forge_inventory.py ~/.claude/skills/{skill_name}
+```
+
 ### Scripts (`scripts/`)
 
-| Script | Função |
-|--------|--------|
-| `exemplo.py` | [TODO: Descrição] |
+<!-- INVENTORY-SCRIPTS-START -->
+[TODO: Será preenchido pelo forge_inventory.py.]
+<!-- INVENTORY-SCRIPTS-END -->
 
 ### Referências (`references/`)
 
+<!-- INVENTORY-REFERENCES-START -->
 {references_table}
+<!-- INVENTORY-REFERENCES-END -->
 
 ### Ativos (`assets/`)
 
-[TODO: Listar ativos disponíveis e como são usados, ou remover se não houver]
+<!-- INVENTORY-ASSETS-START -->
+[TODO: Será preenchido pelo forge_inventory.py.]
+<!-- INVENTORY-ASSETS-END -->
 
 ---
 
@@ -262,6 +336,15 @@ TRIAGE_TEMPLATE = {
     "path": "fast",
     "reasoning": "Skill inicializada com pipeline-mode. Preencher sinais e recalcular."
 }
+
+
+def normalizar_nome(nome: str) -> str:
+    """Converte nome para kebab-case válido automaticamente."""
+    nome = nome.strip().lower()
+    nome = re.sub(r'[\s_]+', '-', nome)
+    nome = re.sub(r'[^a-z0-9-]', '', nome)
+    nome = re.sub(r'-+', '-', nome)
+    return nome.strip('-')[:64]
 
 
 def get_default_skills_path() -> Path:
@@ -492,9 +575,15 @@ def criar_habilidade(nome: str, caminho: str, pipeline_mode: str | None = None,
     # Determinar caminho completo
     diretorio_habilidade = Path(caminho).resolve() / nome
 
-    # Verificar se já existe
+    # Verificar se já existe — sugerir alternativa numerada
     if diretorio_habilidade.exists():
+        base_dir = Path(caminho).resolve()
+        sufixo = 2
+        while (base_dir / f"{nome}-{sufixo}").exists():
+            sufixo += 1
+        alternativa = f"{nome}-{sufixo}"
         print(f"❌ Erro: Diretório já existe: {diretorio_habilidade}")
+        print(f"   Sugestão: use o nome '{alternativa}' para criar uma nova versão.")
         return None
 
     # Load dissection manifest if provided
@@ -638,7 +727,13 @@ Exemplos:
 def main():
     args = parse_args()
 
-    nome = args.nome
+    nome_original = args.nome
+    nome = normalizar_nome(nome_original)
+    if not nome:
+        print("❌ Erro: Nome inválido após normalização.")
+        sys.exit(1)
+    if nome != nome_original:
+        print(f"ℹ️  Nome normalizado: '{nome_original}' → '{nome}'")
 
     # Resolver caminho de instalacao
     if args.local and args.path:
@@ -649,7 +744,13 @@ def main():
         caminho = str(Path.cwd() / '.claude' / 'skills')
         escopo = "local (visível apenas neste projeto)"
     elif args.path:
-        caminho = args.path
+        caminho_resolvido = Path(args.path).resolve()
+        allowed_roots = [Path.home(), Path.cwd().resolve()]
+        if not any(str(caminho_resolvido).startswith(str(r)) for r in allowed_roots):
+            print(f"❌ Erro: --path deve estar dentro de ~ ou do diretório atual.")
+            print(f"   Recebido: {caminho_resolvido}")
+            sys.exit(1)
+        caminho = str(caminho_resolvido)
         escopo = "customizado"
     else:
         caminho = str(get_default_skills_path())

@@ -1,4 +1,4 @@
-# Agente Comparador — Skill Forge v2
+# Agente Comparador — Skill Forge
 
 ## Identidade
 

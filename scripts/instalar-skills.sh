@@ -65,17 +65,18 @@ install_or_update() {
     else
         if [ -d "$dest" ]; then
             # Pasta existe mas sem .git — backup e re-clone
+            [ -z "$dest" ] && { fail "ERRO: variavel dest vazia, abortando backup"; return 1; }
             warn "Pasta $dest existe sem .git. Fazendo backup..."
             mv "$dest" "${dest}.bak.$(date +%s)"
         fi
         echo "Clonando $repo..."
         if $USE_GH; then
-            gh repo clone "$GITHUB_ORG/$repo" "$dest" 2>/dev/null && ok "$label instalado" || {
+            gh repo clone "$GITHUB_ORG/$repo" "$dest" -- --depth 1 2>/dev/null && ok "$label instalado" || {
                 fail "Falha ao clonar $repo"
                 return 1
             }
         else
-            git clone "https://github.com/$GITHUB_ORG/$repo.git" "$dest" 2>/dev/null && ok "$label instalado" || {
+            git clone --depth 1 "https://github.com/$GITHUB_ORG/$repo.git" "$dest" 2>/dev/null && ok "$label instalado" || {
                 fail "Falha ao clonar $repo"
                 return 1
             }
@@ -138,6 +139,7 @@ inject_estudador_triggers() {
     if grep -q "### ESTUDADOR" "$CLAUDE_MD" 2>/dev/null; then
         ok "Triggers do Estudador ja presentes no CLAUDE.md"
     else
+        cp "$CLAUDE_MD" "${CLAUDE_MD}.bak.$(date +%s)" 2>/dev/null && ok "Backup do CLAUDE.md criado" || warn "Nao foi possivel criar backup do CLAUDE.md"
         cat >> "$CLAUDE_MD" << 'TRIGGER_EOF'
 
 ### ESTUDADOR
@@ -172,6 +174,7 @@ inject_criador_triggers() {
     if grep -q "### CRIADOR DE PROJETOS" "$CLAUDE_MD" 2>/dev/null; then
         ok "Triggers do Criador de Projetos ja presentes no CLAUDE.md"
     else
+        cp "$CLAUDE_MD" "${CLAUDE_MD}.bak.$(date +%s)" 2>/dev/null || true
         cat >> "$CLAUDE_MD" << 'TRIGGER_EOF'
 
 ### CRIADOR DE PROJETOS
