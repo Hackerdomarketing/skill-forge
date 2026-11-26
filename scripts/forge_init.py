@@ -78,6 +78,9 @@ ou identifique o exemplo como ilustrativo até o autor aprová-lo.]
 
 [TODO: Defina critérios específicos do domínio e onde encontrar o modelo de referência.]
 Antes de entregar, compare cada critério com a saída e indique a evidência.
+Se o destino for automático, especifique o formato exato e teste a resposta bruta
+no mesmo leitor usado pelo destino. Para JSON puro, entregue apenas o valor JSON.
+Nos casos fora do escopo, sinalize a lacuna em vez de criar uma regra sem fonte.
 Ao reeditar, preserve a versão aprovada, delimite o pedido e confira o trecho alterado
 e os trechos que dependem dele. Se um critério falhar, corrija e confira novamente.
 

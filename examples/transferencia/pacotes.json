@@ -1,0 +1,32 @@
+[
+  {
+    "arquivo": "fast/v1/roteador-aurora.skill",
+    "sha256": "d115886ca23cd6bc5652d322293e67e46dfe4987bd84b8966cbc3efa4697d7a4",
+    "nivel": "fast",
+    "versao": 1
+  },
+  {
+    "arquivo": "medium/v1/conciliador-g17.skill",
+    "sha256": "95b2217455deab5142de9a989bf74eb63e28d1d7eb648953a73c4e2534714860",
+    "nivel": "medium",
+    "versao": 1
+  },
+  {
+    "arquivo": "medium/v2/conciliador-g17.skill",
+    "sha256": "900260d3c2f68c647dd2493855d6b2f1e5343ebb9c87000290ea5a7c38216e83",
+    "nivel": "medium",
+    "versao": 2
+  },
+  {
+    "arquivo": "deep/v1/bilhete-do-farol.skill",
+    "sha256": "a2d4a49db63b4de27e71d6c105ab52266240777bf8db870eddbe5a70a92ea2eb",
+    "nivel": "deep",
+    "versao": 1
+  },
+  {
+    "arquivo": "deep/v2/bilhete-do-farol.skill",
+    "sha256": "e8ff0ff7bdaa1109562c74aeb4c9017db22323d18d4b94c1fcd8e5166cf28844",
+    "nivel": "deep",
+    "versao": 2
+  }
+]

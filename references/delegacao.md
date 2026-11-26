@@ -19,3 +19,9 @@ Uma resposta como “a semana foi boa” deixa os três critérios sem evidênci
 ## Teste de transferência
 
 Entregue ao agente de teste apenas a skill final e os insumos que a operação normalmente oferece. Confira se ele localiza os recursos, explica a decisão importante, reconhece um exemplo inadequado e corrige a própria entrega. Registre a resposta e a evidência por critério. Quando a operação exigir uma ação externa, disponibilize uma cópia de teste ou substitua o destino por um recurso controlado e registre essa condição.
+
+## Conferir o formato na transferência
+
+Para uma saída consumida por software, submeta o texto integral ao leitor indicado no contrato. Em JSON puro, uma explicação antes do objeto ou uma cerca de Markdown torna a entrega inválida. Avalie duas perguntas separadamente: os campos e valores expressam a decisão correta? O consumidor consegue abrir a resposta como foi entregue? Registre a primeira tentativa de cada caso e preserve a saída original.
+
+Se o defeito se repetir, reedite a filha em cópia e repita o ensaio nas duas versões com os mesmos casos inéditos. Mantenha o gabarito fora da distribuição e do contexto do construtor. Registre separadamente a ativação espontânea, a execução com uso solicitado e o controle sem a filha. Se o manual inventar uma regra para um caso não especificado, identifique a lacuna e consulte a fonte antes de adotar essa regra.

@@ -230,7 +230,7 @@ Coletar exemplos concretos antes de construir:
 
 **Enriquecimento Deep:** O `dissection-manifest.json` pre-popula a descoberta. A entrevista com o usuario vira CONFIRMACAO dos dados extraidos, nao coleta do zero. Usar `--from-dissection` no `forge_init.py`.
 
-Para transferir o método a outro agente, aplique o teste de entrega independente em `references/delegacao.md`.
+Para transferir o método a outro agente, aplique o teste de entrega independente em `references/delegacao.md`. Se outro sistema consumir a saída, passe a resposta bruta ao leitor real e registre separadamente a conformidade do formato e a decisão de domínio.
 
 ### Fase 2: Analise de Recursos
 

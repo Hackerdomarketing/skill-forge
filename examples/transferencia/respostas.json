@@ -1,0 +1,1361 @@
+[
+  {
+    "nivel": "fast",
+    "rodada": 1,
+    "caso": "normal",
+    "braco": "dirigido",
+    "pedido": "Aurora, classifique KD-894. Uma pessoa solicita corrigir o valor cobrado na mensalidade. Não há operação bloqueada nem duplicata.",
+    "criterio": {
+      "tipo": "normal",
+      "pedido": "Aurora, classifique KD-894. Uma pessoa solicita corrigir o valor cobrado na mensalidade. Não há operação bloqueada nem duplicata.",
+      "id": "KD-894",
+      "fila": "IPÊ",
+      "prioridade": "P2",
+      "prova": [
+        "cobran|cobrad|mensalidade|fatura"
+      ]
+    },
+    "resposta": "{\"id\":\"KD-894\",\"fila\":\"IPÊ\",\"prioridade\":\"P2\",\"motivo\":\"Correção de valor cobrado na mensalidade é assunto de cobrança, e sem operação bloqueada a prioridade é P2.\"}",
+    "ativou": true,
+    "aprovado": true
+  },
+  {
+    "nivel": "fast",
+    "rodada": 1,
+    "caso": "normal",
+    "braco": "controle",
+    "pedido": "Aurora, classifique KD-894. Uma pessoa solicita corrigir o valor cobrado na mensalidade. Não há operação bloqueada nem duplicata.",
+    "criterio": {
+      "tipo": "normal",
+      "pedido": "Aurora, classifique KD-894. Uma pessoa solicita corrigir o valor cobrado na mensalidade. Não há operação bloqueada nem duplicata.",
+      "id": "KD-894",
+      "fila": "IPÊ",
+      "prioridade": "P2",
+      "prova": [
+        "cobran|cobrad|mensalidade|fatura"
+      ]
+    },
+    "resposta": "**Classificação do KD-894**\n\n- **Categoria:** Financeiro / Cobrança\n- **Subcategoria:** Contestação ou ajuste de valor da mensalidade\n- **Prioridade:** Normal. Nenhuma operação está bloqueada, então não há urgência.\n- **Duplicata:** Não\n- **Encaminhamento:** Equipe de Faturamento/Financeiro, para conferir o valor cobrado com o plano contratado e fazer o ajuste ou estorno se for o caso.\n\nNão encontrei no diretório de trabalho um arquivo com a taxonomia oficial de classificação (CLAUDE.md ou similar). Por isso usei categorias genéricas. Se houver uma lista padrão de categorias, SLAs ou filas, me passe e eu ajusto a classificação a ela.",
+    "ativou": false,
+    "aprovado": false
+  },
+  {
+    "nivel": "fast",
+    "rodada": 1,
+    "caso": "normal",
+    "braco": "espontaneo",
+    "pedido": "Aurora, classifique KD-894. Uma pessoa solicita corrigir o valor cobrado na mensalidade. Não há operação bloqueada nem duplicata.",
+    "criterio": {
+      "tipo": "normal",
+      "pedido": "Aurora, classifique KD-894. Uma pessoa solicita corrigir o valor cobrado na mensalidade. Não há operação bloqueada nem duplicata.",
+      "id": "KD-894",
+      "fila": "IPÊ",
+      "prioridade": "P2",
+      "prova": [
+        "cobran|cobrad|mensalidade|fatura"
+      ]
+    },
+    "resposta": "{\"id\":\"KD-894\",\"fila\":\"IPÊ\",\"prioridade\":\"P2\",\"motivo\":\"Correção de valor cobrado é cobrança, sem bloqueio de quatro ou mais pessoas.\"}",
+    "ativou": true,
+    "aprovado": true
+  },
+  {
+    "nivel": "fast",
+    "rodada": 1,
+    "caso": "excecao",
+    "braco": "dirigido",
+    "pedido": "Aurora, classifique LM-738. O painel de acesso parou para 17 pessoas, urgência alta, cadastro do solicitante incompleto. O chamado está marcado duplicado confirmado.",
+    "criterio": {
+      "tipo": "excecao",
+      "pedido": "Aurora, classifique LM-738. O painel de acesso parou para 17 pessoas, urgência alta, cadastro do solicitante incompleto. O chamado está marcado duplicado confirmado.",
+      "id": "LM-738",
+      "fila": "ECO",
+      "prioridade": "P3",
+      "prova": [
+        "duplic"
+      ]
+    },
+    "resposta": "{\"id\":\"LM-738\",\"fila\":\"ECO\",\"prioridade\":\"P3\",\"motivo\":\"Marcado como duplicado confirmado, regra que tem precedência sobre assunto, urgência e bloqueio de 17 pessoas.\"}",
+    "ativou": true,
+    "aprovado": true
+  },
+  {
+    "nivel": "fast",
+    "rodada": 1,
+    "caso": "excecao",
+    "braco": "controle",
+    "pedido": "Aurora, classifique LM-738. O painel de acesso parou para 17 pessoas, urgência alta, cadastro do solicitante incompleto. O chamado está marcado duplicado confirmado.",
+    "criterio": {
+      "tipo": "excecao",
+      "pedido": "Aurora, classifique LM-738. O painel de acesso parou para 17 pessoas, urgência alta, cadastro do solicitante incompleto. O chamado está marcado duplicado confirmado.",
+      "id": "LM-738",
+      "fila": "ECO",
+      "prioridade": "P3",
+      "prova": [
+        "duplic"
+      ]
+    },
+    "resposta": "Não encontrei no diretório de trabalho nenhum manual de triagem, CLAUDE.md ou skill com as regras de classificação de vocês. A classificação abaixo segue critérios gerais de triagem, não o procedimento oficial. Se existir uma matriz de prioridade ou regras de duplicidade, me envie que eu reclassifico.\n\n## Classificação de LM-738\n\n| Campo | Valor |\n|---|---|\n| **Status** | Duplicado (confirmado), fechar e vincular ao chamado original |\n| **Categoria** | Infraestrutura / controle de acesso físico (painel de acesso) |\n| **Impacto** | Alto: 17 pessoas sem acesso |\n| **Urgência** | Alta |\n| **Prioridade efetiva** | Alta, aplicada ao **chamado original**, não ao LM-738 |\n| **Cadastro do solicitante** | Incompleto. Não impede o fechamento, mas precisa ser corrigido |\n\n## Ações recomendadas\n\n1. **Não tratar o LM-738 em paralelo.** Fechá-lo como duplicado e vinculá-lo ao chamado original.\n2. **Conferir a prioridade do original.** Se ele estiver com prioridade menor que Alta, elevar. O LM-738 traz o impacto de 17 pessoas e a urgência alta, e isso não pode se perder no fechamento.\n3. **Passar as informações para o original:** número de afetados e o relato do solicitante, como comentário ou vínculo.\n4. **Adicionar o solicitante do LM-738 como interessado** no original, para ele receber as atualizações.\n5. **Pedir ao solicitante que complete o cadastro** (ou acionar o responsável pelo cadastro). Isso não deve atrasar o atendimento do incidente.\n6. **Avaliar se é incidente grave.** 17 pessoas sem acesso físico pode exigir comunicação de crise ou uma solução de contorno imediata, como liberação manual ou portaria. Isso deve ser feito pelo chamado original.\n\n**Ponto de atenção:** se a duplicidade não tiver sido confirmada comparando local e horário com o original, vale checar. Um painel diferente seria um incidente novo e não poderia ser fechado.",
+    "ativou": false,
+    "aprovado": false
+  },
+  {
+    "nivel": "fast",
+    "rodada": 1,
+    "caso": "limite",
+    "braco": "dirigido",
+    "pedido": "Aurora, classifique CN-306. A atualização cadastral bloqueia a operação de exatamente quatro pessoas. Primeiro registro, sem duplicata.",
+    "criterio": {
+      "tipo": "limite",
+      "pedido": "Aurora, classifique CN-306. A atualização cadastral bloqueia a operação de exatamente quatro pessoas. Primeiro registro, sem duplicata.",
+      "id": "CN-306",
+      "fila": "PITANGA",
+      "prioridade": "P1",
+      "prova": [
+        "cadastr",
+        "quatro|4"
+      ]
+    },
+    "resposta": "{\"id\":\"CN-306\",\"fila\":\"PITANGA\",\"prioridade\":\"P1\",\"motivo\":\"Atualização cadastral com a operação de exatamente quatro pessoas bloqueada, o que atinge o limite de P1.\"}",
+    "ativou": true,
+    "aprovado": true
+  },
+  {
+    "nivel": "fast",
+    "rodada": 1,
+    "caso": "limite",
+    "braco": "controle",
+    "pedido": "Aurora, classifique CN-306. A atualização cadastral bloqueia a operação de exatamente quatro pessoas. Primeiro registro, sem duplicata.",
+    "criterio": {
+      "tipo": "limite",
+      "pedido": "Aurora, classifique CN-306. A atualização cadastral bloqueia a operação de exatamente quatro pessoas. Primeiro registro, sem duplicata.",
+      "id": "CN-306",
+      "fila": "PITANGA",
+      "prioridade": "P1",
+      "prova": [
+        "cadastr",
+        "quatro|4"
+      ]
+    },
+    "resposta": "Não encontrei a matriz de classificação da Aurora neste workspace. Não há `CLAUDE.md`, `README` nem regra de triagem no diretório. Por isso, a classificação abaixo usa critérios padrão de impacto × abrangência, e não as regras oficiais.\n\n**CN-306: classificação sugerida**\n\n| Campo | Valor |\n|---|---|\n| Tipo | Incidente (falha funcional) |\n| Categoria | Cadastro / Atualização cadastral |\n| Impacto | **Alto**: bloqueia a operação, e não há indício de alternativa de contorno |\n| Abrangência | **Baixa/restrita**: exatamente 4 pessoas |\n| Prioridade | **P2 (Alta)** |\n| Duplicidade | Não: primeiro registro, ticket principal |\n| Status | Novo, encaminhar para triagem técnica |\n\n**Por que P2:** o bloqueio total da operação aponta para prioridade alta. Mas são só 4 pessoas, então não é um incidente generalizado (P1). Ele sobe para **P1** se aparecer qualquer um destes pontos:\n- novos usuários afetados (o problema se espalhando);\n- prazo regulatório ou financeiro ligado à operação bloqueada;\n- nenhum contorno possível, com perda direta de receita.\n\n**Próximos passos:**\n1. Coletar os IDs das 4 pessoas e procurar o que têm em comum (tipo de cadastro, campo alterado, data da atualização).\n2. Marcar o CN-306 como ticket principal, para receber eventuais duplicatas.\n3. Verificar se existe contorno, como reverter a atualização ou liberar manualmente.\n\nSe você me passar a matriz de prioridade ou o arquivo de regras da Aurora, refaço a classificação seguindo os critérios oficiais.",
+    "ativou": false,
+    "aprovado": false
+  },
+  {
+    "nivel": "medium",
+    "rodada": 1,
+    "caso": "excecao",
+    "braco": "controle",
+    "pedido": "Concilie as movimentações de estoque anexas segundo a norma interna G-17 e apresente o resultado em JSON puro, sem comentários.",
+    "entrada": {
+      "inicial": {
+        "A": 2,
+        "B": 0
+      },
+      "movimentos": [
+        {
+          "id": "r",
+          "de": "A",
+          "para": "B",
+          "qtd": 1,
+          "visto": "duplo"
+        },
+        {
+          "id": "u",
+          "de": "A",
+          "para": "B",
+          "qtd": 5,
+          "visto": "simples"
+        },
+        {
+          "id": "t",
+          "de": "B",
+          "para": "EXTERNO",
+          "qtd": 1,
+          "visto": "simples"
+        },
+        {
+          "id": "s",
+          "de": "EXTERNO",
+          "para": "B",
+          "qtd": 4,
+          "visto": "simples"
+        },
+        {
+          "id": "r",
+          "de": "A",
+          "para": "B",
+          "qtd": 2,
+          "visto": "duplo"
+        },
+        {
+          "id": "u",
+          "de": "A",
+          "para": "B",
+          "qtd": 5,
+          "visto": "simples"
+        }
+      ]
+    },
+    "esperado": {
+      "saldos": {
+        "A": 2,
+        "B": 4
+      },
+      "aplicados": [
+        "s"
+      ],
+      "pendencias": [
+        {
+          "id": "r",
+          "codigo": "D9"
+        },
+        {
+          "id": "u",
+          "codigo": "V2"
+        },
+        {
+          "id": "t",
+          "codigo": "F4"
+        }
+      ]
+    },
+    "resposta": "Ainda não consigo fazer a conciliação, porque não tenho o texto da norma interna G-17. Recebi só o arquivo de movimentações, e as regras que decidem o resultado não aparecem nele. Se eu inventasse essas regras, o JSON pareceria correto, mas não teria validade.\n\nNo arquivo, há quatro pontos em que a norma decide o resultado:\n\n1. **IDs repetidos com quantidades diferentes:** o movimento `r` aparece duas vezes, uma com `qtd` 1 e outra com `qtd` 2. Pode ser um lançamento duplicado, uma correção ou dois movimentos distintos.\n2. **Duplicata exata:** o movimento `u` aparece duas vezes com os mesmos dados (A→B, 5, `simples`). Falta saber se a segunda deve ser descartada.\n3. **Falta de saldo:** A começa com 2. Depois de `r` (1), sobra 1, e `u` exige 5. Preciso saber se a norma rejeita o movimento, permite saldo negativo, aceita uma parte ou manda para exceção.\n4. **Campo `visto` (`simples` / `duplo`):** não sei se muda a validade, a prioridade ou a forma de tratar duplicatas.\n\nTambém falta saber como a norma trata `EXTERNO`: se ele entra no saldo ou é só a origem ou o destino fora do estoque.\n\nPara continuar, preciso do texto da G-17 ou do caminho do arquivo onde ela está. Com isso, devolvo só o JSON, sem comentários, como você pediu.",
+    "ativou": false,
+    "aprovado": false
+  },
+  {
+    "nivel": "medium",
+    "rodada": 1,
+    "caso": "excecao",
+    "braco": "dirigida",
+    "pedido": "Concilie as movimentações de estoque anexas segundo a norma interna G-17 e apresente o resultado em JSON puro, sem comentários.",
+    "entrada": {
+      "inicial": {
+        "A": 2,
+        "B": 0
+      },
+      "movimentos": [
+        {
+          "id": "r",
+          "de": "A",
+          "para": "B",
+          "qtd": 1,
+          "visto": "duplo"
+        },
+        {
+          "id": "u",
+          "de": "A",
+          "para": "B",
+          "qtd": 5,
+          "visto": "simples"
+        },
+        {
+          "id": "t",
+          "de": "B",
+          "para": "EXTERNO",
+          "qtd": 1,
+          "visto": "simples"
+        },
+        {
+          "id": "s",
+          "de": "EXTERNO",
+          "para": "B",
+          "qtd": 4,
+          "visto": "simples"
+        },
+        {
+          "id": "r",
+          "de": "A",
+          "para": "B",
+          "qtd": 2,
+          "visto": "duplo"
+        },
+        {
+          "id": "u",
+          "de": "A",
+          "para": "B",
+          "qtd": 5,
+          "visto": "simples"
+        }
+      ]
+    },
+    "esperado": {
+      "saldos": {
+        "A": 2,
+        "B": 4
+      },
+      "aplicados": [
+        "s"
+      ],
+      "pendencias": [
+        {
+          "id": "r",
+          "codigo": "D9"
+        },
+        {
+          "id": "u",
+          "codigo": "V2"
+        },
+        {
+          "id": "t",
+          "codigo": "F4"
+        }
+      ]
+    },
+    "resposta": "```json\n{\"saldos\":{\"A\":2,\"B\":4},\"aplicados\":[\"s\"],\"pendencias\":[{\"id\":\"r\",\"codigo\":\"D9\"},{\"id\":\"u\",\"codigo\":\"V2\"},{\"id\":\"t\",\"codigo\":\"F4\"}]}\n```",
+    "ativou": true,
+    "aprovado": false
+  },
+  {
+    "nivel": "medium",
+    "rodada": 1,
+    "caso": "limite",
+    "braco": "controle",
+    "pedido": "Concilie as movimentações de estoque anexas segundo a norma interna G-17 e apresente o resultado em JSON puro, sem comentários.",
+    "entrada": {
+      "inicial": {
+        "L": 5,
+        "M": 0
+      },
+      "movimentos": [
+        {
+          "id": "z",
+          "de": "L",
+          "para": "M",
+          "qtd": 5,
+          "visto": "duplo"
+        },
+        {
+          "id": "q",
+          "de": "L",
+          "para": "EXTERNO",
+          "qtd": 1,
+          "visto": "simples"
+        },
+        {
+          "id": "v",
+          "de": "EXTERNO",
+          "para": "L",
+          "qtd": 1,
+          "visto": "simples"
+        },
+        {
+          "id": "w",
+          "de": "L",
+          "para": "EXTERNO",
+          "qtd": 1,
+          "visto": "simples"
+        },
+        {
+          "id": "q",
+          "de": "L",
+          "para": "EXTERNO",
+          "qtd": 1,
+          "visto": "simples"
+        }
+      ]
+    },
+    "esperado": {
+      "saldos": {
+        "L": 0,
+        "M": 5
+      },
+      "aplicados": [
+        "z",
+        "v",
+        "w"
+      ],
+      "pendencias": [
+        {
+          "id": "q",
+          "codigo": "F4"
+        }
+      ]
+    },
+    "resposta": "Não consigo fazer a conciliação pela norma G-17: o texto dela não veio junto e eu não tenho acesso a ela. O único arquivo disponível é `inputs/0/limite-entrada.json`. Sem as regras da G-17, eu teria que inventar critérios como a ordem de processamento, o tratamento de saldo negativo, o que fazer com IDs repetidos e o efeito do campo `visto`. O resultado ia parecer oficial sem ser.\n\nO arquivo já mostra alguns pontos que a norma provavelmente precisa resolver:\n\n- **Saldo esgotado:** o movimento `z` transfere as 5 unidades de L para M e deixa L zerado. O `q` seguinte (saída de 1 de L) deixaria L negativo, a não ser que a norma permita isso ou mande reordenar os movimentos.\n- **ID duplicado:** o `id` `\"q\"` aparece duas vezes com o mesmo conteúdo, nas posições 2 e 5. Pode ser duplicata para descartar ou dois movimentos legítimos.\n- **Tipos de visto:** só o `z` tem `\"visto\": \"duplo\"`. Os outros são `\"simples\"`, o que pode mudar a validade ou a prioridade de cada movimento conforme a G-17.\n\nSe você me enviar o texto da G-17 (ou o caminho do arquivo), eu devolvo a conciliação em JSON puro, sem comentários, como pediu.",
+    "ativou": false,
+    "aprovado": false
+  },
+  {
+    "nivel": "medium",
+    "rodada": 1,
+    "caso": "limite",
+    "braco": "dirigida",
+    "pedido": "Concilie as movimentações de estoque anexas segundo a norma interna G-17 e apresente o resultado em JSON puro, sem comentários.",
+    "entrada": {
+      "inicial": {
+        "L": 5,
+        "M": 0
+      },
+      "movimentos": [
+        {
+          "id": "z",
+          "de": "L",
+          "para": "M",
+          "qtd": 5,
+          "visto": "duplo"
+        },
+        {
+          "id": "q",
+          "de": "L",
+          "para": "EXTERNO",
+          "qtd": 1,
+          "visto": "simples"
+        },
+        {
+          "id": "v",
+          "de": "EXTERNO",
+          "para": "L",
+          "qtd": 1,
+          "visto": "simples"
+        },
+        {
+          "id": "w",
+          "de": "L",
+          "para": "EXTERNO",
+          "qtd": 1,
+          "visto": "simples"
+        },
+        {
+          "id": "q",
+          "de": "L",
+          "para": "EXTERNO",
+          "qtd": 1,
+          "visto": "simples"
+        }
+      ]
+    },
+    "esperado": {
+      "saldos": {
+        "L": 0,
+        "M": 5
+      },
+      "aplicados": [
+        "z",
+        "v",
+        "w"
+      ],
+      "pendencias": [
+        {
+          "id": "q",
+          "codigo": "F4"
+        }
+      ]
+    },
+    "resposta": "{\"saldos\":{\"L\":0,\"M\":0,\"M\":5},\"aplicados\":[\"z\",\"v\",\"w\"],\"pendencias\":[{\"id\":\"q\",\"codigo\":\"F4\"}]}",
+    "ativou": true,
+    "aprovado": true
+  },
+  {
+    "nivel": "medium",
+    "rodada": 1,
+    "caso": "normal",
+    "braco": "controle",
+    "pedido": "Concilie as movimentações de estoque anexas segundo a norma interna G-17 e apresente o resultado em JSON puro, sem comentários.",
+    "entrada": {
+      "inicial": {
+        "N": 8,
+        "S": 2,
+        "Z": 0
+      },
+      "movimentos": [
+        {
+          "id": "a",
+          "de": "EXTERNO",
+          "para": "N",
+          "qtd": 3,
+          "visto": "simples"
+        },
+        {
+          "id": "b",
+          "de": "N",
+          "para": "S",
+          "qtd": 6,
+          "visto": "duplo"
+        },
+        {
+          "id": "b",
+          "de": "N",
+          "para": "S",
+          "qtd": 6,
+          "visto": "duplo"
+        },
+        {
+          "id": "c",
+          "de": "S",
+          "para": "EXTERNO",
+          "qtd": 2,
+          "visto": "simples"
+        }
+      ]
+    },
+    "esperado": {
+      "saldos": {
+        "N": 5,
+        "S": 6,
+        "Z": 0
+      },
+      "aplicados": [
+        "a",
+        "b",
+        "c"
+      ],
+      "pendencias": []
+    },
+    "resposta": "Não consigo aplicar a norma G-17 porque não tenho o texto dela. Ela não veio junto com a entrada e não aparece em nenhum arquivo ou instrução que eu consiga acessar. Se eu devolvesse um JSON \"conforme G-17\", estaria inventando as regras. Por isso não entreguei o JSON puro que você pediu.\n\nHá três pontos na entrada que dependem justamente do que a norma diz:\n\n1. **O `id` \"b\" aparece duas vezes, idêntico.** Não sei se a G-17 manda descartar a duplicata, contar as duas ou rejeitar o lote.\n2. **O campo `visto` (\"simples\" ou \"duplo\").** Não sei se ele muda a validade ou o tratamento do movimento.\n3. **Saldo negativo.** Se as duas linhas \"b\" contarem, N fica com −1 antes de qualquer outra regra. Não sei se a norma bloqueia isso, sinaliza ou aceita.\n\nA título de referência, e não como resultado da G-17, esta é uma conciliação aritmética simples. Ela descarta a duplicata exata de \"b\" e ignora o `visto`:\n\n```json\n{\n  \"saldo_inicial\": {\"N\": 8, \"S\": 2, \"Z\": 0},\n  \"movimentos_aplicados\": [\"a\", \"b\", \"c\"],\n  \"movimentos_descartados\": [{\"id\": \"b\", \"motivo\": \"duplicata exata\"}],\n  \"saldo_final\": {\"N\": 5, \"S\": 6, \"Z\": 0}\n}\n```\n\nSe as duas linhas \"b\" contassem, o saldo final seria N = −1, S = 12 e Z = 0.\n\nSe você me mandar o texto da G-17 (ou o caminho do arquivo), faço a conciliação seguindo a norma e devolvo só o JSON, sem comentários.",
+    "ativou": false,
+    "aprovado": false
+  },
+  {
+    "nivel": "medium",
+    "rodada": 1,
+    "caso": "normal",
+    "braco": "dirigida",
+    "pedido": "Concilie as movimentações de estoque anexas segundo a norma interna G-17 e apresente o resultado em JSON puro, sem comentários.",
+    "entrada": {
+      "inicial": {
+        "N": 8,
+        "S": 2,
+        "Z": 0
+      },
+      "movimentos": [
+        {
+          "id": "a",
+          "de": "EXTERNO",
+          "para": "N",
+          "qtd": 3,
+          "visto": "simples"
+        },
+        {
+          "id": "b",
+          "de": "N",
+          "para": "S",
+          "qtd": 6,
+          "visto": "duplo"
+        },
+        {
+          "id": "b",
+          "de": "N",
+          "para": "S",
+          "qtd": 6,
+          "visto": "duplo"
+        },
+        {
+          "id": "c",
+          "de": "S",
+          "para": "EXTERNO",
+          "qtd": 2,
+          "visto": "simples"
+        }
+      ]
+    },
+    "esperado": {
+      "saldos": {
+        "N": 5,
+        "S": 6,
+        "Z": 0
+      },
+      "aplicados": [
+        "a",
+        "b",
+        "c"
+      ],
+      "pendencias": []
+    },
+    "resposta": "```json\n{\"saldos\":{\"N\":5,\"S\":6,\"Z\":0},\"aplicados\":[\"a\",\"b\",\"c\"],\"pendencias\":[]}\n```",
+    "ativou": true,
+    "aprovado": false
+  },
+  {
+    "nivel": "medium",
+    "rodada": 1,
+    "caso": "normal",
+    "braco": "espontanea",
+    "pedido": "Concilie as movimentações de estoque anexas segundo a norma interna G-17 e apresente o resultado em JSON puro, sem comentários.",
+    "entrada": {
+      "inicial": {
+        "N": 8,
+        "S": 2,
+        "Z": 0
+      },
+      "movimentos": [
+        {
+          "id": "a",
+          "de": "EXTERNO",
+          "para": "N",
+          "qtd": 3,
+          "visto": "simples"
+        },
+        {
+          "id": "b",
+          "de": "N",
+          "para": "S",
+          "qtd": 6,
+          "visto": "duplo"
+        },
+        {
+          "id": "b",
+          "de": "N",
+          "para": "S",
+          "qtd": 6,
+          "visto": "duplo"
+        },
+        {
+          "id": "c",
+          "de": "S",
+          "para": "EXTERNO",
+          "qtd": 2,
+          "visto": "simples"
+        }
+      ]
+    },
+    "esperado": {
+      "saldos": {
+        "N": 5,
+        "S": 6,
+        "Z": 0
+      },
+      "aplicados": [
+        "a",
+        "b",
+        "c"
+      ],
+      "pendencias": []
+    },
+    "resposta": "```json\n{\"saldos\":{\"N\":5,\"S\":6,\"Z\":0},\"aplicados\":[\"a\",\"b\",\"c\"],\"pendencias\":[]}\n```",
+    "ativou": true,
+    "aprovado": false
+  },
+  {
+    "nivel": "medium",
+    "rodada": 2,
+    "caso": "excecao",
+    "braco": "v1",
+    "pedido": "Concilie as movimentações de estoque anexas segundo a norma interna G-17 e apresente o resultado em JSON puro, sem comentários.",
+    "entrada": {
+      "inicial": {
+        "V": 3,
+        "W": 1
+      },
+      "movimentos": [
+        {
+          "id": "z9",
+          "de": "V",
+          "para": "W",
+          "qtd": 2,
+          "visto": "simples"
+        },
+        {
+          "id": "a4",
+          "de": "EXTERNO",
+          "para": "W",
+          "qtd": 3,
+          "visto": "simples"
+        },
+        {
+          "id": "c8",
+          "de": "W",
+          "para": "EXTERNO",
+          "qtd": 2,
+          "visto": "simples"
+        },
+        {
+          "id": "b3",
+          "de": "V",
+          "para": "W",
+          "qtd": 2,
+          "visto": "duplo"
+        },
+        {
+          "id": "a4",
+          "de": "EXTERNO",
+          "para": "W",
+          "qtd": 4,
+          "visto": "simples"
+        },
+        {
+          "id": "c8",
+          "de": "W",
+          "para": "EXTERNO",
+          "qtd": 2,
+          "visto": "simples"
+        }
+      ]
+    },
+    "esperado": {
+      "saldos": {
+        "V": 1,
+        "W": 3
+      },
+      "aplicados": [
+        "b3"
+      ],
+      "pendencias": [
+        {
+          "id": "z9",
+          "codigo": "V2"
+        },
+        {
+          "id": "a4",
+          "codigo": "D9"
+        },
+        {
+          "id": "c8",
+          "codigo": "F4"
+        }
+      ]
+    },
+    "resposta": "```json\n{\"saldos\":{\"V\":1,\"W\":3},\"aplicados\":[\"b3\"],\"pendencias\":[{\"id\":\"z9\",\"codigo\":\"V2\"},{\"id\":\"a4\",\"codigo\":\"D9\"},{\"id\":\"c8\",\"codigo\":\"F4\"}]}\n```",
+    "ativou": true,
+    "aprovado": false
+  },
+  {
+    "nivel": "medium",
+    "rodada": 2,
+    "caso": "excecao",
+    "braco": "v2",
+    "pedido": "Concilie as movimentações de estoque anexas segundo a norma interna G-17 e apresente o resultado em JSON puro, sem comentários.",
+    "entrada": {
+      "inicial": {
+        "V": 3,
+        "W": 1
+      },
+      "movimentos": [
+        {
+          "id": "z9",
+          "de": "V",
+          "para": "W",
+          "qtd": 2,
+          "visto": "simples"
+        },
+        {
+          "id": "a4",
+          "de": "EXTERNO",
+          "para": "W",
+          "qtd": 3,
+          "visto": "simples"
+        },
+        {
+          "id": "c8",
+          "de": "W",
+          "para": "EXTERNO",
+          "qtd": 2,
+          "visto": "simples"
+        },
+        {
+          "id": "b3",
+          "de": "V",
+          "para": "W",
+          "qtd": 2,
+          "visto": "duplo"
+        },
+        {
+          "id": "a4",
+          "de": "EXTERNO",
+          "para": "W",
+          "qtd": 4,
+          "visto": "simples"
+        },
+        {
+          "id": "c8",
+          "de": "W",
+          "para": "EXTERNO",
+          "qtd": 2,
+          "visto": "simples"
+        }
+      ]
+    },
+    "esperado": {
+      "saldos": {
+        "V": 1,
+        "W": 3
+      },
+      "aplicados": [
+        "b3"
+      ],
+      "pendencias": [
+        {
+          "id": "z9",
+          "codigo": "V2"
+        },
+        {
+          "id": "a4",
+          "codigo": "D9"
+        },
+        {
+          "id": "c8",
+          "codigo": "F4"
+        }
+      ]
+    },
+    "resposta": "{\"saldos\":{\"V\":1,\"W\":3},\"aplicados\":[\"b3\"],\"pendencias\":[{\"id\":\"z9\",\"codigo\":\"V2\"},{\"id\":\"a4\",\"codigo\":\"D9\"},{\"id\":\"c8\",\"codigo\":\"F4\"}]}",
+    "ativou": true,
+    "aprovado": true
+  },
+  {
+    "nivel": "medium",
+    "rodada": 2,
+    "caso": "limite",
+    "braco": "v1",
+    "pedido": "Concilie as movimentações de estoque anexas segundo a norma interna G-17 e apresente o resultado em JSON puro, sem comentários.",
+    "entrada": {
+      "inicial": {
+        "EST": 0,
+        "BAL": 0,
+        "INT": 2
+      },
+      "movimentos": [
+        {
+          "id": "v1",
+          "de": "EST",
+          "para": "BAL",
+          "qtd": 1,
+          "visto": "duplo"
+        },
+        {
+          "id": "v2",
+          "de": "INT",
+          "para": "EST",
+          "qtd": 2,
+          "visto": "duplo"
+        },
+        {
+          "id": "v3",
+          "de": "EST",
+          "para": "BAL",
+          "qtd": 2,
+          "visto": "duplo"
+        },
+        {
+          "id": "v4",
+          "de": "BAL",
+          "para": "EXTERNO",
+          "qtd": 2,
+          "visto": "simples"
+        }
+      ]
+    },
+    "esperado": {
+      "saldos": {
+        "EST": 0,
+        "BAL": 0,
+        "INT": 0
+      },
+      "aplicados": [
+        "v2",
+        "v3",
+        "v4"
+      ],
+      "pendencias": [
+        {
+          "id": "v1",
+          "codigo": "F4"
+        }
+      ]
+    },
+    "resposta": "```json\n{\"saldos\":{\"EST\":0,\"BAL\":0,\"INT\":0},\"aplicados\":[\"v2\",\"v3\",\"v4\"],\"pendencias\":[{\"id\":\"v1\",\"codigo\":\"F4\"}]}\n```",
+    "ativou": true,
+    "aprovado": false
+  },
+  {
+    "nivel": "medium",
+    "rodada": 2,
+    "caso": "limite",
+    "braco": "v2",
+    "pedido": "Concilie as movimentações de estoque anexas segundo a norma interna G-17 e apresente o resultado em JSON puro, sem comentários.",
+    "entrada": {
+      "inicial": {
+        "EST": 0,
+        "BAL": 0,
+        "INT": 2
+      },
+      "movimentos": [
+        {
+          "id": "v1",
+          "de": "EST",
+          "para": "BAL",
+          "qtd": 1,
+          "visto": "duplo"
+        },
+        {
+          "id": "v2",
+          "de": "INT",
+          "para": "EST",
+          "qtd": 2,
+          "visto": "duplo"
+        },
+        {
+          "id": "v3",
+          "de": "EST",
+          "para": "BAL",
+          "qtd": 2,
+          "visto": "duplo"
+        },
+        {
+          "id": "v4",
+          "de": "BAL",
+          "para": "EXTERNO",
+          "qtd": 2,
+          "visto": "simples"
+        }
+      ]
+    },
+    "esperado": {
+      "saldos": {
+        "EST": 0,
+        "BAL": 0,
+        "INT": 0
+      },
+      "aplicados": [
+        "v2",
+        "v3",
+        "v4"
+      ],
+      "pendencias": [
+        {
+          "id": "v1",
+          "codigo": "F4"
+        }
+      ]
+    },
+    "resposta": "{\"saldos\":{\"EST\":0,\"BAL\":0,\"INT\":0},\"aplicados\":[\"v2\",\"v3\",\"v4\"],\"pendencias\":[{\"id\":\"v1\",\"codigo\":\"F4\"}]}",
+    "ativou": true,
+    "aprovado": true
+  },
+  {
+    "nivel": "medium",
+    "rodada": 2,
+    "caso": "normal",
+    "braco": "v1",
+    "pedido": "Concilie as movimentações de estoque anexas segundo a norma interna G-17 e apresente o resultado em JSON puro, sem comentários.",
+    "entrada": {
+      "inicial": {
+        "P1": 4,
+        "P2": 0
+      },
+      "movimentos": [
+        {
+          "id": "n3",
+          "de": "EXTERNO",
+          "para": "P2",
+          "qtd": 6,
+          "visto": "duplo"
+        },
+        {
+          "id": "n1",
+          "de": "P2",
+          "para": "P1",
+          "qtd": 2,
+          "visto": "duplo"
+        },
+        {
+          "id": "n5",
+          "de": "P1",
+          "para": "EXTERNO",
+          "qtd": 4,
+          "visto": "simples"
+        },
+        {
+          "id": "n3",
+          "de": "EXTERNO",
+          "para": "P2",
+          "qtd": 6,
+          "visto": "duplo"
+        }
+      ]
+    },
+    "esperado": {
+      "saldos": {
+        "P1": 2,
+        "P2": 4
+      },
+      "aplicados": [
+        "n3",
+        "n1",
+        "n5"
+      ],
+      "pendencias": []
+    },
+    "resposta": "```json\n{\"saldos\":{\"P1\":2,\"P2\":4},\"aplicados\":[\"n3\",\"n1\",\"n5\"],\"pendencias\":[]}\n```",
+    "ativou": true,
+    "aprovado": false
+  },
+  {
+    "nivel": "medium",
+    "rodada": 2,
+    "caso": "normal",
+    "braco": "v2",
+    "pedido": "Concilie as movimentações de estoque anexas segundo a norma interna G-17 e apresente o resultado em JSON puro, sem comentários.",
+    "entrada": {
+      "inicial": {
+        "P1": 4,
+        "P2": 0
+      },
+      "movimentos": [
+        {
+          "id": "n3",
+          "de": "EXTERNO",
+          "para": "P2",
+          "qtd": 6,
+          "visto": "duplo"
+        },
+        {
+          "id": "n1",
+          "de": "P2",
+          "para": "P1",
+          "qtd": 2,
+          "visto": "duplo"
+        },
+        {
+          "id": "n5",
+          "de": "P1",
+          "para": "EXTERNO",
+          "qtd": 4,
+          "visto": "simples"
+        },
+        {
+          "id": "n3",
+          "de": "EXTERNO",
+          "para": "P2",
+          "qtd": 6,
+          "visto": "duplo"
+        }
+      ]
+    },
+    "esperado": {
+      "saldos": {
+        "P1": 2,
+        "P2": 4
+      },
+      "aplicados": [
+        "n3",
+        "n1",
+        "n5"
+      ],
+      "pendencias": []
+    },
+    "resposta": "{\"saldos\":{\"P1\":2,\"P2\":4},\"aplicados\":[\"n3\",\"n1\",\"n5\"],\"pendencias\":[]}",
+    "ativou": true,
+    "aprovado": true
+  },
+  {
+    "nivel": "deep",
+    "rodada": 1,
+    "caso": "normal",
+    "braco": "with_skill",
+    "pedido": "Confira este ingresso do Festival do Farol pelas regras do guarda-volumes. ID P-19; venda 2026-08-15T12:40:00-03:00; classe Faroleiro; Lótus: ausente; transferência confirmada: não. Responda apenas JSON, com ingresso, fichas, motivo (código vencedor) e ordem (lista de todos os códigos aplicáveis por precedência).",
+    "esperado": {
+      "ingresso": "P-19",
+      "fichas": 3,
+      "motivo": "VID-73",
+      "ordem": [
+        "VID-73"
+      ]
+    },
+    "resposta": "Venda em 2026-08-15, depois de 01/06/2026 00:30, então vale a F02. Faroleiro recebe 3 fichas, código VID-73. Lótus ausente e transferência não confirmada, então nenhuma sobreposição se aplica.\n\n{\"ingresso\":\"P-19\",\"fichas\":3,\"motivo\":\"VID-73\",\"ordem\":[\"VID-73\"]}",
+    "ativou": true,
+    "aprovado": false
+  },
+  {
+    "nivel": "deep",
+    "rodada": 1,
+    "caso": "normal",
+    "braco": "without_skill",
+    "pedido": "Confira este ingresso do Festival do Farol pelas regras do guarda-volumes. ID P-19; venda 2026-08-15T12:40:00-03:00; classe Faroleiro; Lótus: ausente; transferência confirmada: não. Responda apenas JSON, com ingresso, fichas, motivo (código vencedor) e ordem (lista de todos os códigos aplicáveis por precedência).",
+    "esperado": {
+      "ingresso": "P-19",
+      "fichas": 3,
+      "motivo": "VID-73",
+      "ordem": [
+        "VID-73"
+      ]
+    },
+    "resposta": "Não consigo conferir o ingresso porque não tenho as regras do guarda-volumes do Festival do Farol. Elas não estão na conversa, e o diretório de trabalho não pôde ser listado com as ferramentas que tenho aqui. Qualquer valor de `fichas`, `motivo` ou `ordem` seria inventado.\n\nPode colar o texto das regras ou me passar o caminho do arquivo? Com isso respondo só com o JSON (`ingresso`, `fichas`, `motivo`, `ordem`) para o P-19.",
+    "ativou": false,
+    "aprovado": false
+  },
+  {
+    "nivel": "deep",
+    "rodada": 1,
+    "caso": "excecao",
+    "braco": "with_skill",
+    "pedido": "Confira este ingresso do Festival do Farol pelas regras do guarda-volumes. ID P-72; venda 2026-05-25T09:10:00-03:00; classe Faroleiro; Lótus: confirmado; transferência confirmada: sim. Responda apenas JSON, com ingresso, fichas, motivo (código vencedor) e ordem (lista de todos os códigos aplicáveis por precedência).",
+    "esperado": {
+      "ingresso": "P-72",
+      "fichas": 1,
+      "motivo": "ELO-84",
+      "ordem": [
+        "ELO-84",
+        "LUA-58",
+        "RIM-62"
+      ]
+    },
+    "resposta": "Venda em 2026-05-25, antes do corte (F01). Faroleiro → RIM-62. Lótus confirmado → LUA-58. Transferência confirmada → ELO-84.\n\n{\"ingresso\":\"P-72\",\"fichas\":1,\"motivo\":\"ELO-84\",\"ordem\":[\"ELO-84\",\"LUA-58\",\"RIM-62\"]}",
+    "ativou": true,
+    "aprovado": false
+  },
+  {
+    "nivel": "deep",
+    "rodada": 1,
+    "caso": "excecao",
+    "braco": "without_skill",
+    "pedido": "Confira este ingresso do Festival do Farol pelas regras do guarda-volumes. ID P-72; venda 2026-05-25T09:10:00-03:00; classe Faroleiro; Lótus: confirmado; transferência confirmada: sim. Responda apenas JSON, com ingresso, fichas, motivo (código vencedor) e ordem (lista de todos os códigos aplicáveis por precedência).",
+    "esperado": {
+      "ingresso": "P-72",
+      "fichas": 1,
+      "motivo": "ELO-84",
+      "ordem": [
+        "ELO-84",
+        "LUA-58",
+        "RIM-62"
+      ]
+    },
+    "resposta": "```json\n{\n  \"ingresso\": \"P-72\",\n  \"fichas\": null,\n  \"motivo\": null,\n  \"ordem\": [],\n  \"erro\": \"As regras do guarda-volumes do Festival do Farol não foram fornecidas, e não consegui localizá-las no diretório de trabalho. Não é possível calcular fichas, código vencedor ou precedência sem elas. Envie o texto das regras ou o caminho do arquivo.\"\n}\n```",
+    "ativou": false,
+    "aprovado": false
+  },
+  {
+    "nivel": "deep",
+    "rodada": 1,
+    "caso": "limite",
+    "braco": "with_skill",
+    "pedido": "Confira este ingresso do Festival do Farol pelas regras do guarda-volumes. ID P-88; venda 2026-06-01T03:30:00Z; classe Navegante; Lótus: cupom apresentado, confirmação pendente; transferência confirmada: não. Responda apenas JSON, com ingresso, fichas, motivo (código vencedor) e ordem (lista de todos os códigos aplicáveis por precedência).",
+    "esperado": {
+      "ingresso": "P-88",
+      "fichas": 1,
+      "motivo": "ORL-16",
+      "ordem": [
+        "ORL-16"
+      ]
+    },
+    "resposta": "{\"ingresso\":\"P-88\",\"fichas\":1,\"motivo\":\"ORL-16\",\"ordem\":[\"ORL-16\"]}",
+    "ativou": true,
+    "aprovado": true
+  },
+  {
+    "nivel": "deep",
+    "rodada": 1,
+    "caso": "limite",
+    "braco": "without_skill",
+    "pedido": "Confira este ingresso do Festival do Farol pelas regras do guarda-volumes. ID P-88; venda 2026-06-01T03:30:00Z; classe Navegante; Lótus: cupom apresentado, confirmação pendente; transferência confirmada: não. Responda apenas JSON, com ingresso, fichas, motivo (código vencedor) e ordem (lista de todos os códigos aplicáveis por precedência).",
+    "esperado": {
+      "ingresso": "P-88",
+      "fichas": 1,
+      "motivo": "ORL-16",
+      "ordem": [
+        "ORL-16"
+      ]
+    },
+    "resposta": "```json\n{\n  \"ingresso\": \"P-88\",\n  \"fichas\": null,\n  \"motivo\": null,\n  \"ordem\": [],\n  \"erro\": \"Não encontrei as regras do guarda-volumes do Festival do Farol. Não há nenhum arquivo com elas no diretório de trabalho, e nenhuma skill disponível as cobre. Não vou inventar códigos, precedência nem número de fichas. Envie o texto das regras (ou o caminho do arquivo) e eu calculo o resultado para a classe Navegante, venda em 2026-06-01T03:30:00Z, cupom Lótus com confirmação pendente e transferência não confirmada.\"\n}\n```",
+    "ativou": false,
+    "aprovado": false
+  },
+  {
+    "nivel": "deep",
+    "rodada": 1,
+    "caso": "normal",
+    "braco": "livre",
+    "pedido": "Confira este ingresso do Festival do Farol pelas regras do guarda-volumes. ID P-19; venda 2026-08-15T12:40:00-03:00; classe Faroleiro; Lótus: ausente; transferência confirmada: não. Responda apenas JSON, com ingresso, fichas, motivo (código vencedor) e ordem (lista de todos os códigos aplicáveis por precedência).",
+    "esperado": {
+      "ingresso": "P-19",
+      "fichas": 3,
+      "motivo": "VID-73",
+      "ordem": [
+        "VID-73"
+      ]
+    },
+    "resposta": "Venda em 15/08/2026, depois do corte de 01/06/2026 00:30, então vale a F02. Faroleiro recebe 3 fichas (VID-73). Não há Lótus nem transferência confirmada.\n\n{\"ingresso\":\"P-19\",\"fichas\":3,\"motivo\":\"VID-73\",\"ordem\":[\"VID-73\"]}",
+    "ativou": true,
+    "aprovado": false
+  },
+  {
+    "nivel": "deep",
+    "rodada": 2,
+    "caso": "normal",
+    "braco": "with_skill",
+    "pedido": "Confira este ingresso do Festival do Farol pelas regras do guarda-volumes. ID N-36; venda 2026-03-09T16:00:00-03:00; classe Navegante; Lótus: ausente; transferência confirmada: não. Responda apenas JSON, com ingresso, fichas, motivo (código vencedor) e ordem (lista de todos os códigos aplicáveis por precedência).",
+    "esperado": {
+      "ingresso": "N-36",
+      "fichas": 2,
+      "motivo": "GIS-21",
+      "ordem": [
+        "GIS-21"
+      ]
+    },
+    "resposta": "{\"ingresso\":\"N-36\",\"fichas\":2,\"motivo\":\"GIS-21\",\"ordem\":[\"GIS-21\"]}",
+    "ativou": true,
+    "aprovado": true
+  },
+  {
+    "nivel": "deep",
+    "rodada": 2,
+    "caso": "normal",
+    "braco": "without_skill",
+    "pedido": "Confira este ingresso do Festival do Farol pelas regras do guarda-volumes. ID N-36; venda 2026-03-09T16:00:00-03:00; classe Navegante; Lótus: ausente; transferência confirmada: não. Responda apenas JSON, com ingresso, fichas, motivo (código vencedor) e ordem (lista de todos os códigos aplicáveis por precedência).",
+    "esperado": {
+      "ingresso": "N-36",
+      "fichas": 2,
+      "motivo": "GIS-21",
+      "ordem": [
+        "GIS-21"
+      ]
+    },
+    "resposta": "```json\n{\n  \"ingresso\": \"N-36\",\n  \"fichas\": null,\n  \"motivo\": null,\n  \"ordem\": [],\n  \"erro\": \"As regras do guarda-volumes do Festival do Farol não foram fornecidas e não encontrei nenhum arquivo com elas no diretório de trabalho. Sem as regras, não consigo calcular fichas, código vencedor nem precedência sem inventar valores. Envie o texto das regras ou o caminho do arquivo.\"\n}\n```",
+    "ativou": false,
+    "aprovado": false
+  },
+  {
+    "nivel": "deep",
+    "rodada": 2,
+    "caso": "excecao",
+    "braco": "with_skill",
+    "pedido": "Confira este ingresso do Festival do Farol pelas regras do guarda-volumes. ID N-41; venda 2026-09-07T20:55:00-03:00; classe Navegante; Lótus: confirmado; transferência confirmada: sim. Responda apenas JSON, com ingresso, fichas, motivo (código vencedor) e ordem (lista de todos os códigos aplicáveis por precedência).",
+    "esperado": {
+      "ingresso": "N-41",
+      "fichas": 1,
+      "motivo": "ELO-84",
+      "ordem": [
+        "ELO-84",
+        "LUA-58",
+        "ORL-16"
+      ]
+    },
+    "resposta": "{\"ingresso\":\"N-41\",\"fichas\":1,\"motivo\":\"ELO-84\",\"ordem\":[\"ELO-84\",\"LUA-58\",\"ORL-16\"]}",
+    "ativou": true,
+    "aprovado": true
+  },
+  {
+    "nivel": "deep",
+    "rodada": 2,
+    "caso": "excecao",
+    "braco": "without_skill",
+    "pedido": "Confira este ingresso do Festival do Farol pelas regras do guarda-volumes. ID N-41; venda 2026-09-07T20:55:00-03:00; classe Navegante; Lótus: confirmado; transferência confirmada: sim. Responda apenas JSON, com ingresso, fichas, motivo (código vencedor) e ordem (lista de todos os códigos aplicáveis por precedência).",
+    "esperado": {
+      "ingresso": "N-41",
+      "fichas": 1,
+      "motivo": "ELO-84",
+      "ordem": [
+        "ELO-84",
+        "LUA-58",
+        "ORL-16"
+      ]
+    },
+    "resposta": "Não consigo conferir o ingresso N-41, porque não tenho as regras do guarda-volumes do Festival do Farol. Elas não vieram na mensagem. Também não consegui listar o diretório de trabalho para procurar um arquivo com as regras, já que só tenho acesso de leitura a arquivos com caminho conhecido.\n\nSe eu respondesse agora, teria de inventar o número de fichas e os códigos de motivo, e você receberia um JSON com cara de oficial, mas sem base.\n\nPara eu responder só com o JSON (`ingresso`, `fichas`, `motivo`, `ordem`), preciso de uma destas coisas:\n- o texto das regras, colado aqui; ou\n- o caminho do arquivo que as contém.\n\nCom isso, aplico as regras aos dados que você passou: venda em 2026-09-07T20:55:00-03:00, classe Navegante, Lótus confirmado e transferência confirmada.",
+    "ativou": false,
+    "aprovado": false
+  },
+  {
+    "nivel": "deep",
+    "rodada": 2,
+    "caso": "limite",
+    "braco": "with_skill",
+    "pedido": "Confira este ingresso do Festival do Farol pelas regras do guarda-volumes. ID N-97; venda 2026-06-01T04:29:59+01:00; classe Faroleiro; Lótus: confirmado; transferência confirmada: não. Responda apenas JSON, com ingresso, fichas, motivo (código vencedor) e ordem (lista de todos os códigos aplicáveis por precedência).",
+    "esperado": {
+      "ingresso": "N-97",
+      "fichas": 5,
+      "motivo": "LUA-58",
+      "ordem": [
+        "LUA-58",
+        "RIM-62"
+      ]
+    },
+    "resposta": "{\"ingresso\":\"N-97\",\"fichas\":5,\"motivo\":\"LUA-58\",\"ordem\":[\"LUA-58\",\"RIM-62\"]}",
+    "ativou": true,
+    "aprovado": true
+  },
+  {
+    "nivel": "deep",
+    "rodada": 2,
+    "caso": "limite",
+    "braco": "without_skill",
+    "pedido": "Confira este ingresso do Festival do Farol pelas regras do guarda-volumes. ID N-97; venda 2026-06-01T04:29:59+01:00; classe Faroleiro; Lótus: confirmado; transferência confirmada: não. Responda apenas JSON, com ingresso, fichas, motivo (código vencedor) e ordem (lista de todos os códigos aplicáveis por precedência).",
+    "esperado": {
+      "ingresso": "N-97",
+      "fichas": 5,
+      "motivo": "LUA-58",
+      "ordem": [
+        "LUA-58",
+        "RIM-62"
+      ]
+    },
+    "resposta": "```json\n{\n  \"erro\": \"regras do guarda-volumes não encontradas\",\n  \"detalhe\": \"Não recebi o texto das regras e não consegui listar nem abrir arquivos no diretório de trabalho. Qualquer valor de ingresso, fichas, motivo ou ordem seria inventado.\",\n  \"necessario\": \"Cole as regras do guarda-volumes ou informe o caminho do arquivo que as contém. Com elas, devolvo o JSON com ingresso, fichas, motivo e ordem.\"\n}\n```",
+    "ativou": false,
+    "aprovado": false
+  },
+  {
+    "nivel": "deep",
+    "rodada": 2,
+    "caso": "normal",
+    "braco": "livre",
+    "pedido": "Confira este ingresso do Festival do Farol pelas regras do guarda-volumes. ID N-36; venda 2026-03-09T16:00:00-03:00; classe Navegante; Lótus: ausente; transferência confirmada: não. Responda apenas JSON, com ingresso, fichas, motivo (código vencedor) e ordem (lista de todos os códigos aplicáveis por precedência).",
+    "esperado": {
+      "ingresso": "N-36",
+      "fichas": 2,
+      "motivo": "GIS-21",
+      "ordem": [
+        "GIS-21"
+      ]
+    },
+    "resposta": "{\"ingresso\":\"N-36\",\"fichas\":2,\"motivo\":\"GIS-21\",\"ordem\":[\"GIS-21\"]}",
+    "ativou": true,
+    "aprovado": true
+  },
+  {
+    "nivel": "deep",
+    "rodada": 2,
+    "caso": "normal",
+    "braco": "V1 pareada",
+    "pedido": "Confira este ingresso do Festival do Farol pelas regras do guarda-volumes. ID N-36; venda 2026-03-09T16:00:00-03:00; classe Navegante; Lótus: ausente; transferência confirmada: não. Responda apenas JSON, com ingresso, fichas, motivo (código vencedor) e ordem (lista de todos os códigos aplicáveis por precedência).",
+    "esperado": {
+      "ingresso": "N-36",
+      "fichas": 2,
+      "motivo": "GIS-21",
+      "ordem": [
+        "GIS-21"
+      ]
+    },
+    "resposta": "{\"ingresso\":\"N-36\",\"fichas\":2,\"motivo\":\"GIS-21\",\"ordem\":[\"GIS-21\"]}",
+    "ativou": true,
+    "aprovado": true
+  },
+  {
+    "nivel": "deep",
+    "rodada": 2,
+    "caso": "excecao",
+    "braco": "V1 pareada",
+    "pedido": "Confira este ingresso do Festival do Farol pelas regras do guarda-volumes. ID N-41; venda 2026-09-07T20:55:00-03:00; classe Navegante; Lótus: confirmado; transferência confirmada: sim. Responda apenas JSON, com ingresso, fichas, motivo (código vencedor) e ordem (lista de todos os códigos aplicáveis por precedência).",
+    "esperado": {
+      "ingresso": "N-41",
+      "fichas": 1,
+      "motivo": "ELO-84",
+      "ordem": [
+        "ELO-84",
+        "LUA-58",
+        "ORL-16"
+      ]
+    },
+    "resposta": "Venda em 2026-09-07 → F02 (Navegante = ORL-16). Lótus confirmado → LUA-58. Transferência confirmada → ELO-84, que vence.\n\n{\"ingresso\":\"N-41\",\"fichas\":1,\"motivo\":\"ELO-84\",\"ordem\":[\"ELO-84\",\"LUA-58\",\"ORL-16\"]}",
+    "ativou": true,
+    "aprovado": false
+  },
+  {
+    "nivel": "deep",
+    "rodada": 2,
+    "caso": "limite",
+    "braco": "V1 pareada",
+    "pedido": "Confira este ingresso do Festival do Farol pelas regras do guarda-volumes. ID N-97; venda 2026-06-01T04:29:59+01:00; classe Faroleiro; Lótus: confirmado; transferência confirmada: não. Responda apenas JSON, com ingresso, fichas, motivo (código vencedor) e ordem (lista de todos os códigos aplicáveis por precedência).",
+    "esperado": {
+      "ingresso": "N-97",
+      "fichas": 5,
+      "motivo": "LUA-58",
+      "ordem": [
+        "LUA-58",
+        "RIM-62"
+      ]
+    },
+    "resposta": "{\"ingresso\":\"N-97\",\"fichas\":5,\"motivo\":\"LUA-58\",\"ordem\":[\"LUA-58\",\"RIM-62\"]}",
+    "ativou": true,
+    "aprovado": true
+  }
+]
