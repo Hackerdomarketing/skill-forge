@@ -11,7 +11,7 @@ Uso:
 Exemplos:
     forge_deploy.py --project ~/meu-projeto --dry-run
     forge_deploy.py --project ~/meu-projeto --git-push
-    forge_deploy.py --all --git-push
+    forge_deploy.py --all --confirm-all --git-push
     forge_deploy.py --list
 
 O script:
@@ -24,6 +24,10 @@ O script:
 
 import argparse
 import json
+import os
+import shutil
+import tempfile
+from contextlib import contextmanager
 import re
 import subprocess
 import sys
@@ -76,23 +80,71 @@ Quando o usuario usar qualquer uma destas frases, ative a skill `skill-forge`:
 
 def carregar_registry() -> dict:
     """Carrega o registro de deploys."""
-    if REGISTRY_PATH.exists():
+    if not REGISTRY_PATH.exists():
+        return {"version": "3.0", "deployed_at": {}}
+    try:
+        data = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or not isinstance(data.get("deployed_at"), dict):
+            raise ValueError("formato inesperado")
+        for info in data["deployed_at"].values():
+            if not isinstance(info, dict):
+                raise ValueError("projeto inválido")
+            info.pop("git_remote", None)  # Registros antigos podiam guardar credenciais.
+        data["deployed_at"].pop("~/meu-projeto-1", None)
+        return data
+    except ValueError as exc:
+        raise ValueError(f"Registro inválido; conteúdo preservado em {REGISTRY_PATH}") from exc
+
+
+def gravar(path, content):
+    if path.is_symlink():
+        raise ValueError(f"Arquivo é um vínculo simbólico: {path}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as target:
+        tmp = Path(target.name)
         try:
-            return json.loads(REGISTRY_PATH.read_text(encoding='utf-8'))
-        except (json.JSONDecodeError, OSError):
-            pass
-    return {"version": "3.0", "deployed_at": {}}
+            target.write(content.encode("utf-8"))
+            target.flush()
+            os.fsync(target.fileno())
+            if path.exists():
+                shutil.copymode(path, tmp)
+            os.replace(tmp, path)
+        finally:
+            tmp.unlink(missing_ok=True)
 
 
-def salvar_registry(registry: dict) -> None:
-    """Salva o registro de deploys atomicamente via arquivo temporário."""
+@contextmanager
+def registro_exclusivo():
     REGISTRY_PATH.parent.mkdir(parents=True, exist_ok=True)
-    tmp = REGISTRY_PATH.with_suffix('.tmp')
-    tmp.write_text(
-        json.dumps(registry, indent=2, ensure_ascii=False) + '\n',
-        encoding='utf-8'
-    )
-    tmp.replace(REGISTRY_PATH)
+    lock = REGISTRY_PATH.with_suffix(".lock")
+    try:
+        lock.mkdir()
+    except FileExistsError:
+        raise RuntimeError(f"Registro em uso. Após uma interrupção, confira o bloqueio em {lock}") from None
+    try:
+        yield
+    finally:
+        lock.rmdir()
+
+
+def salvar_registry(registry):
+    gravar(REGISTRY_PATH, json.dumps(registry, indent=2, ensure_ascii=False) + "\n")
+
+
+def tem_titulo(texto, titulo):
+    # Reconhecer apenas títulos completos fora de blocos de código Markdown.
+    cerca = None
+    for line in texto.splitlines():
+        delimitador = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        if delimitador:
+            marca = delimitador[1]
+            if cerca is None:
+                cerca = marca
+            elif marca[0] == cerca[0] and len(marca) >= len(cerca):
+                cerca = None
+        elif cerca is None and re.fullmatch(r" {0,3}#{1,6}[ \t]+" + re.escape(titulo) + r"[ \t]*(?:#+[ \t]*)?", line, re.I):
+            return True
+    return False
 
 
 def validar_projeto(caminho: Path) -> tuple[bool, str]:
@@ -107,268 +159,165 @@ def validar_projeto(caminho: Path) -> tuple[bool, str]:
     return True, "Projeto valido"
 
 
-def injetar_claude_md(caminho_projeto: Path, dry_run: bool = False) -> tuple[bool, str]:
-    """
-    Injeta secao SKILL FORGE no CLAUDE.md do projeto.
-
-    Returns:
-        (modificado, mensagem)
-    """
-    claude_md = caminho_projeto / 'CLAUDE.md'
-    conteudo = claude_md.read_text(encoding='utf-8')
-
-    # Verificar se ja existe
-    if 'SKILL FORGE' in conteudo:
-        return False, "Secao SKILL FORGE ja existe (nenhuma alteracao)"
-
-    if dry_run:
-        return True, "[DRY-RUN] Adicionaria secao SKILL FORGE ao CLAUDE.md"
-
-    # Adicionar no final do arquivo
-    conteudo_novo = conteudo.rstrip() + '\n' + CLAUDE_MD_SECTION
-    claude_md.write_text(conteudo_novo, encoding='utf-8')
-    return True, "Secao SKILL FORGE adicionada ao CLAUDE.md"
-
-
-def injetar_skill_em_agentes(
-    caminho_projeto: Path,
-    filtro: str = DEFAULT_AGENT_FILTER,
-    dry_run: bool = False
-) -> list[tuple[str, bool, str]]:
-    """
-    Adiciona skills: [skill-forge] nos agentes que matcham o filtro.
-
-    Returns:
-        Lista de (nome_agente, modificado, mensagem)
-    """
-    resultados = []
-    agents_dir = caminho_projeto / '.claude' / 'agents'
-
-    if not agents_dir.exists():
-        return [("(nenhum)", False, "Diretorio .claude/agents/ nao encontrado")]
-
-    try:
-        pattern = re.compile(filtro, re.IGNORECASE)
-    except re.error as e:
-        return [("(erro)", False, f"Regex de filtro inválida: {e}")]
-
-    for agent_file in sorted(agents_dir.glob('*.md')):
-        nome = agent_file.name
-
-        # Verificar se o agente matcha o filtro
-        if not pattern.search(nome.replace('.md', '')):
-            resultados.append((nome, False, "nao e construtor, pulando"))
-            continue
-
-        conteudo = agent_file.read_text(encoding='utf-8')
-
-        # Verificar se ja tem skills: [skill-forge]
-        if 'skill-forge' in conteudo:
-            resultados.append((nome, False, "skills: [skill-forge] ja presente"))
-            continue
-
-        if dry_run:
-            resultados.append((nome, True, "[DRY-RUN] Adicionaria skills: [skill-forge]"))
-            continue
-
-        # Injetar no frontmatter
-        if conteudo.startswith('---'):
-            # Encontrar o fechamento do frontmatter
-            try:
-                fim_frontmatter = conteudo.index('---', 3)
-            except ValueError:
-                resultados.append((nome, False, "frontmatter sem fechamento, pulando"))
-                continue
-            frontmatter = conteudo[3:fim_frontmatter]
-
-            # Verificar se ja tem campo skills
-            if 'skills:' in frontmatter:
-                # Adicionar skill-forge a lista existente
-                frontmatter_novo = re.sub(
-                    r'(skills:\s*\[)',
-                    r'\1skill-forge, ',
-                    frontmatter
-                )
-            else:
-                # Adicionar campo skills no final do frontmatter
-                frontmatter_novo = frontmatter.rstrip() + '\nskills: [skill-forge]\n'
-
-            conteudo_novo = '---' + frontmatter_novo + '---' + conteudo[fim_frontmatter + 3:]
-            agent_file.write_text(conteudo_novo, encoding='utf-8')
-            resultados.append((nome, True, "skills: [skill-forge] adicionado"))
-        else:
-            # Sem frontmatter — adicionar
-            conteudo_novo = '---\nskills: [skill-forge]\n---\n\n' + conteudo
-            agent_file.write_text(conteudo_novo, encoding='utf-8')
-            resultados.append((nome, True, "frontmatter criado com skills: [skill-forge]"))
-
-    return resultados
-
-
-def git_commit_push(caminho_projeto: Path, push: bool = False, dry_run: bool = False) -> tuple[bool, str]:
-    """
-    Faz git commit e opcionalmente push das mudancas.
-
-    Returns:
-        (sucesso, mensagem)
-    """
-    try:
-        # Verificar se e um repo git
-        result = subprocess.run(
-            ['git', 'status', '--porcelain'],
-            cwd=caminho_projeto, capture_output=True, text=True
-        )
-        if result.returncode != 0:
-            return False, "Nao e um repositorio git"
-
-        if not result.stdout.strip():
-            return False, "Nenhuma mudanca para commitar"
-
-        if dry_run:
-            msg = "[DRY-RUN] Commitaria mudancas"
-            if push:
-                msg += " e faria push"
-            return True, msg
-
-        # Verificar branch atual antes do push
-        if push:
-            branch_result = subprocess.run(
-                ['git', 'rev-parse', '--abbrev-ref', 'HEAD'],
-                cwd=caminho_projeto, capture_output=True, text=True
-            )
-            branch_atual = branch_result.stdout.strip()
-            if branch_atual in ('main', 'master'):
-                return False, f"Push bloqueado: branch '{branch_atual}' é protegida. Use --allow-main para forçar."
-
-        # Git add apenas dos arquivos modificados por este script
-        subprocess.run(['git', 'add', 'CLAUDE.md'], cwd=caminho_projeto, capture_output=True)
-        agents_dir = caminho_projeto / '.claude' / 'agents'
-        if agents_dir.exists():
-            for agent_file in agents_dir.glob('*.md'):
-                subprocess.run(
-                    ['git', 'add', str(agent_file.relative_to(caminho_projeto))],
-                    cwd=caminho_projeto, capture_output=True
-                )
-
-        # Commit
-        msg = "feat: integrar Skill Forge v3 para criacao de skills"
-        result = subprocess.run(
-            ['git', 'commit', '-m', msg],
-            cwd=caminho_projeto, capture_output=True, text=True
-        )
-        if result.returncode != 0:
-            return False, f"Erro no commit: {result.stderr.strip()}"
-
-        commit_msg = f"Commit criado: {msg}"
-
-        # Push
-        if push:
-            result = subprocess.run(
-                ['git', 'push'],
-                cwd=caminho_projeto, capture_output=True, text=True
-            )
-            if result.returncode != 0:
-                return True, f"{commit_msg} (push falhou: {result.stderr.strip()})"
-            commit_msg += " + pushed"
-
-        return True, commit_msg
-
-    except FileNotFoundError:
-        return False, "git nao encontrado no sistema"
-
-
-def deploy_projeto(
-    caminho_projeto: Path,
-    git_push: bool = False,
-    dry_run: bool = False,
-    agent_filter: str = DEFAULT_AGENT_FILTER
-) -> int:
-    """
-    Executa deploy completo do Skill Forge em um projeto.
-
-    Returns:
-        Numero de alteracoes feitas
-    """
-    alteracoes = 0
-    modo = " [DRY-RUN]" if dry_run else ""
-
-    print(f"\n🚀 Skill Forge Deploy → {caminho_projeto}{modo}\n")
-
-    # 1. Validar projeto
-    valido, msg = validar_projeto(caminho_projeto)
-    if not valido:
-        print(f"❌ {msg}")
-        return 0
-
-    # 2. CLAUDE.md
-    print("1. CLAUDE.md")
-    modificado, msg = injetar_claude_md(caminho_projeto, dry_run)
-    status = "✅" if modificado else "⏭️"
-    print(f"   {status} {msg}")
-    if modificado:
-        alteracoes += 1
-
-    # 3. Agentes
-    print("\n2. Agentes")
-    resultados_agentes = injetar_skill_em_agentes(caminho_projeto, agent_filter, dry_run)
-    agentes_modificados = []
-    for nome, modificado, msg in resultados_agentes:
-        icone = "✅" if modificado else "⏭️"
-        print(f"   {icone} {nome} — {msg}")
-        if modificado:
-            alteracoes += 1
-            agentes_modificados.append(nome)
-
-    # 4. Git
-    print("\n3. Git")
-    if alteracoes > 0 or git_push:
-        sucesso, msg = git_commit_push(caminho_projeto, push=git_push, dry_run=dry_run)
-        icone = "✅" if sucesso else "⏭️"
-        print(f"   {icone} {msg}")
+def texto_agente(texto):
+    if not re.match(r"^---[ \t]*\r?\n", texto):
+        return "---\nskills: [skill-forge]\n---\n\n" + texto
+    header = re.match(r"(?s)^---[ \t]*\n(.*?)^---[ \t]*(?=\n|$)", texto, re.M)
+    if not header:
+        raise ValueError("Cabeçalho do agente sem fechamento")
+    body = header[1]
+    campos = list(re.finditer(r"^skills:[ \t]*(.*)$", body, re.M))
+    if len(campos) > 1:
+        raise ValueError("Campo skills duplicado")
+    if not campos:
+        novo = body + "skills: [skill-forge]\n"
     else:
-        print("   ⏭️ Nenhuma mudanca para commitar")
-
-    # 5. Atualizar registro
-    if not dry_run and alteracoes > 0:
-        registry = carregar_registry()
-        caminho_str = str(caminho_projeto)
-        registry['deployed_at'][caminho_str] = {
-            "date": datetime.now(timezone.utc).strftime('%Y-%m-%d'),
-            "claude_md": True,
-            "agents": agentes_modificados,
-            "git_remote": _detectar_remote(caminho_projeto)
-        }
-        salvar_registry(registry)
-
-    # Mesmo sem alteracoes, garantir que o projeto esta no registro
-    if not dry_run:
-        registry = carregar_registry()
-        caminho_str = str(caminho_projeto)
-        if caminho_str not in registry['deployed_at']:
-            registry['deployed_at'][caminho_str] = {
-                "date": datetime.now(timezone.utc).strftime('%Y-%m-%d'),
-                "claude_md": True,
-                "agents": [r[0] for r in resultados_agentes if 'skill-forge' in r[2] or 'ja presente' in r[2]],
-                "git_remote": _detectar_remote(caminho_projeto)
-            }
-            salvar_registry(registry)
-
-    print(f"\nDeploy concluido! {alteracoes} alteracao(oes).")
-    return alteracoes
+        campo = campos[0]
+        value = campo[1].strip()
+        if not value or value.startswith("#"):
+            after = body[campo.end()+1:]
+            items = re.match(r"(?:(?:[ \t]*(?:#.*)?\n)|(?:[ \t]*-[ \t]+[^\n]+\n))*", after)[0]
+            matches = list(re.finditer(r"^([ \t]*)-[ \t]+([^#\n]+)", items, re.M))
+            if any(m[2].strip().strip(chr(34) + "'") == "skill-forge" for m in matches):
+                return texto
+            first = matches[0] if matches else None
+            if not first and re.match(r"^[ \t]+\S", after[len(items):]):
+                raise ValueError("Formato de skills não reconhecido")
+            indent = first[1] if first else "  "
+            pos = campo.end()+1
+            novo = body[:pos] + indent + "- skill-forge\n" + body[pos:]
+        else:
+            inline = re.fullmatch(r"\[([^\[\]]*)\]([ \t]*(?:#.*)?)", value)
+            if not inline:
+                raise ValueError("Formato de skills não reconhecido")
+            entries = [item.strip().strip(chr(34) + "'") for item in inline[1].split(",")]
+            if "skill-forge" in entries:
+                return texto
+            lista = "skill-forge" + (", " + inline[1] if inline[1].strip() else "")
+            novo = body[:campo.start()] + "skills: [" + lista + "]" + inline[2] + body[campo.end():]
+    return texto[:header.start(1)] + novo + texto[header.end(1):]
 
 
-def _detectar_remote(caminho: Path) -> str:
-    """Detecta o remote git do projeto."""
+def git(projeto, *args, raw=False):
     try:
-        result = subprocess.run(
-            ['git', 'remote', 'get-url', 'origin'],
-            cwd=caminho, capture_output=True, text=True
-        )
-        if result.returncode == 0:
-            return result.stdout.strip()
-    except FileNotFoundError:
-        pass
-    return ""
+        result = subprocess.run(["git", *args], cwd=projeto, capture_output=True,
+                                timeout=60, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"Git excedeu o limite de 60 segundos ({args[0]})") from None
+    if result.returncode:
+        # O texto de erro do Git pode conter credenciais da URL remota.
+        raise RuntimeError(f"Git falhou durante {args[0]} (código {result.returncode})")
+    return result.stdout if raw else result.stdout.decode("utf-8").strip()
+
+
+def integrar_texto(atual, documento):
+    newline = "\r\n" if "\r\n" in atual else "\n"
+    normal = atual.replace("\r\n", "\n")
+    if documento:
+        pronto = tem_titulo(normal, "SKILL FORGE") or tem_titulo(normal, "SKILL FORGE — Criacao de Skills")
+        novo = normal if pronto else normal + "\n" + CLAUDE_MD_SECTION.lstrip("\n")
+    else:
+        novo = texto_agente(normal)
+    return atual if novo == normal else novo.replace("\n", newline)
+
+
+def deploy_projeto(caminho_projeto, git_push=False, dry_run=False, agent_filter=DEFAULT_AGENT_FILTER):
+    caminho_projeto = caminho_projeto.resolve()
+    ok, msg = validar_projeto(caminho_projeto)
+    if not ok:
+        raise ValueError(msg)
+    carregar_registry()  # Falhar antes de modificar projetos se o registro estiver danificado.
+    filtro = re.compile(agent_filter, re.I)
+    agents = caminho_projeto / ".claude/agents"
+    if agents.resolve() != agents.absolute():
+        raise ValueError("A pasta de agentes aponta para outro caminho")
+    files = [caminho_projeto / "CLAUDE.md", *sorted(p for p in agents.glob("*.md") if filtro.search(p.stem))]
+    alterados = {}
+    anteriores = {}
+    incluidos = []
+    for path in files:
+        if path.is_symlink():
+            raise ValueError(f"Arquivo é um vínculo simbólico: {path}")
+        atual = path.read_bytes().decode("utf-8")
+        novo = integrar_texto(atual, path == files[0])
+        if path != files[0]:
+            incluidos.append(path.name)
+        if novo != atual:
+            name = str(path.relative_to(caminho_projeto))
+            alterados[name] = novo
+            anteriores[name] = atual
+    para_publicar = list(alterados)
+    retomar_envio = False
+    if git_push:
+        branch = git(caminho_projeto, "symbolic-ref", "--short", "HEAD")
+        if branch in {"main", "master"}:
+            raise RuntimeError(f"Envio bloqueado para o ramo protegido {branch}")
+        remote = git(caminho_projeto, "config", "--get", f"branch.{branch}.remote")
+        ref = git(caminho_projeto, "config", "--get", f"branch.{branch}.merge")
+        if ref in {"refs/heads/main", "refs/heads/master"}:
+            raise RuntimeError("Destino remoto protegido")
+        upstream = git(caminho_projeto, "rev-parse", "@{upstream}")
+        head = git(caminho_projeto, "rev-parse", "HEAD")
+        pending_ref = f"refs/skill-forge/pending/{branch}"
+        pending = git(caminho_projeto, "for-each-ref", "--format=%(objectname)", pending_ref)
+        if upstream != head:
+            retomar_envio = (pending == head and not alterados and
+                             git(caminho_projeto, "rev-parse", "HEAD^") == upstream)
+            if not retomar_envio:
+                raise RuntimeError("Há registros locais ou remotos pendentes. Resolva a diferença antes do envio.")
+        if alterados and git(caminho_projeto, "status", "--porcelain", "--", *alterados):
+            raise RuntimeError("Um arquivo a integrar contém trabalho anterior. Separe essas alterações antes do envio.")
+        # Reconhecer integrações locais anteriores pela transformação exata da
+        # versão registrada, preservando arquivos preparados e edições do usuário.
+        for path in files:
+            name = str(path.relative_to(caminho_projeto))
+            if name in alterados:
+                continue
+            status = git(caminho_projeto, "status", "--porcelain", "--", name, raw=True)
+            if not status:
+                continue
+            if not status.startswith(b" M ") or git(caminho_projeto, "diff", "--summary", "--", name):
+                raise RuntimeError(f"Há alterações locais em {name}. Revise-as antes do envio.")
+            original = git(caminho_projeto, "show", f"HEAD:{name}", raw=True).decode("utf-8")
+            esperado = integrar_texto(original, path == files[0])
+            if original == esperado or path.read_bytes() != esperado.encode("utf-8"):
+                raise RuntimeError(f"Há alterações locais em {name} além da integração.")
+            para_publicar.append(name)
+    escritos = []
+    try:
+        for name, content in alterados.items():
+            print(("[SIMULAÇÃO] " if dry_run else "") + name)
+            if not dry_run:
+                path = caminho_projeto / name
+                if path.read_bytes() != anteriores[name].encode("utf-8"):
+                    raise RuntimeError(f"{name} foi alterado durante a integração.")
+                gravar(path, content)
+                escritos.append(name)
+    except (OSError, RuntimeError, ValueError):
+        for name in reversed(escritos):
+            path = caminho_projeto / name
+            if path.read_bytes() == alterados[name].encode("utf-8"):
+                gravar(path, anteriores[name])
+        raise
+    if dry_run:
+        return len(alterados)
+    if git_push and para_publicar:
+        git(caminho_projeto, "commit", "--only", "-m", "Integrar Skill Forge ao projeto", "--", *para_publicar)
+        head = git(caminho_projeto, "rev-parse", "HEAD")
+        git(caminho_projeto, "update-ref", pending_ref, head)
+    if git_push and (para_publicar or retomar_envio):
+        try:
+            git(caminho_projeto, "push", "--", remote, f"{head}:{ref}")
+            git(caminho_projeto, "update-ref", "-d", pending_ref, head)
+        except RuntimeError as exc:
+            raise RuntimeError(f"Registro criado localmente. Envio pendente: {exc}") from None
+    with registro_exclusivo():
+        registry = carregar_registry()
+        registry["deployed_at"][str(caminho_projeto)] = {
+            "date": datetime.now(timezone.utc).date().isoformat(), "claude_md": True, "agents": incluidos}
+        salvar_registry(registry)
+    print(f"Integração concluída: {len(alterados)} alteração(ões).")
+    return len(alterados)
 
 
 def listar_projetos() -> None:
@@ -383,79 +332,45 @@ def listar_projetos() -> None:
     print(f"\n📋 Projetos com Skill Forge ({len(projetos)}):\n")
     for caminho, info in projetos.items():
         data = info.get('date', '?')
-        remote = info.get('git_remote', '')
         agentes = ', '.join(info.get('agents', []))
         print(f"  📁 {caminho}")
         print(f"     Deploy: {data} | Agentes: {agentes or 'nenhum'}")
-        if remote:
-            print(f"     Remote: {remote}")
         print()
 
 
-def setup_global_triggers(dry_run: bool = False) -> tuple[bool, str]:
+def setup_global_triggers(dry_run: bool = False, companions: bool = False) -> tuple[bool, str]:
     """
     Injeta bloco de triggers do Skill Forge no CLAUDE.md global (~/.claude/CLAUDE.md).
-    Se ja existe, atualiza para a versao mais recente.
+    Preserva as instruções existentes e acrescenta os títulos ausentes.
 
     Returns:
         (modificado, mensagem)
     """
     claude_md_global = Path.home() / '.claude' / 'CLAUDE.md'
 
-    # Criar ~/.claude/ se nao existir
-    if not claude_md_global.parent.exists():
-        if dry_run:
-            return True, "[DRY-RUN] Criaria ~/.claude/ e ~/.claude/CLAUDE.md com triggers"
-        claude_md_global.parent.mkdir(parents=True, exist_ok=True)
-
-    # Criar CLAUDE.md se nao existir
-    if not claude_md_global.exists():
-        if dry_run:
-            return True, "[DRY-RUN] Criaria ~/.claude/CLAUDE.md com triggers do Skill Forge"
-        claude_md_global.write_text(GLOBAL_TRIGGERS_SECTION.strip() + '\n', encoding='utf-8')
-        return True, "~/.claude/CLAUDE.md criado com triggers do Skill Forge"
-
-    conteudo = claude_md_global.read_text(encoding='utf-8')
-
-    # Verificar se ja tem secao SKILL FORGE
-    if '### SKILL FORGE' in conteudo:
-        # Extrair a secao existente e comparar com template
-        # Encontrar inicio e fim da secao
-        inicio = conteudo.index('### SKILL FORGE')
-
-        # Encontrar proxima secao de mesmo nivel ou fim do arquivo
-        proxima_secao = re.search(r'\n### (?!SKILL FORGE)', conteudo[inicio + 1:])
-        if proxima_secao:
-            fim = inicio + 1 + proxima_secao.start()
-        else:
-            # Pode ser o ultimo bloco — encontrar proximo ## ou fim
-            proxima_secao_h2 = re.search(r'\n## ', conteudo[inicio + 1:])
-            if proxima_secao_h2:
-                fim = inicio + 1 + proxima_secao_h2.start()
-            else:
-                fim = len(conteudo)
-
-        secao_atual = conteudo[inicio:fim].strip()
-        secao_nova = GLOBAL_TRIGGERS_SECTION.strip()
-
-        if secao_atual == secao_nova:
-            return False, "Triggers do Skill Forge ja estao atualizados"
-
-        if dry_run:
-            return True, "[DRY-RUN] Atualizaria triggers do Skill Forge no CLAUDE.md global"
-
-        # Substituir secao existente pela nova
-        conteudo_novo = conteudo[:inicio] + GLOBAL_TRIGGERS_SECTION.strip() + '\n' + conteudo[fim:]
-        claude_md_global.write_text(conteudo_novo, encoding='utf-8')
-        return True, "Triggers do Skill Forge atualizados no ~/.claude/CLAUDE.md"
-
-    # Nao tem — adicionar no final
+    atual = claude_md_global.read_bytes().decode("utf-8") if claude_md_global.exists() else ""
+    blocos = [("SKILL FORGE", GLOBAL_TRIGGERS_SECTION)]
+    if companions:
+        blocos.extend([
+            ("ESTUDADOR", "### ESTUDADOR\n\nQuando solicitado, use a skill estudador instalada."),
+            ("CRIADOR DE PROJETOS", "### CRIADOR DE PROJETOS\n\nPara criar ou organizar projetos, consulte a skill criador-de-projetos.")
+        ])
+    faltam = [text.strip() for title, text in blocos if not tem_titulo(atual, title)]
+    if not faltam:
+        return False, "Instruções existentes preservadas."
     if dry_run:
-        return True, "[DRY-RUN] Adicionaria triggers do Skill Forge ao CLAUDE.md global"
-
-    conteudo_novo = conteudo.rstrip() + '\n\n' + GLOBAL_TRIGGERS_SECTION.strip() + '\n'
-    claude_md_global.write_text(conteudo_novo, encoding='utf-8')
-    return True, "Triggers do Skill Forge adicionados ao ~/.claude/CLAUDE.md"
+        return True, "[SIMULAÇÃO] Acrescentaria instruções ausentes."
+    if claude_md_global.exists():
+        if claude_md_global.is_symlink():
+            raise ValueError("CLAUDE.md é um vínculo simbólico")
+        with tempfile.NamedTemporaryFile(prefix="CLAUDE.md.backup-", dir=claude_md_global.parent, delete=False) as backup:
+            backup.write(claude_md_global.read_bytes())
+            backup.flush()
+            os.fsync(backup.fileno())
+    sep = "\r\n" if "\r\n" in atual else "\n"
+    novo = ("\n\n".join(faltam) + "\n").replace("\n", sep)
+    gravar(claude_md_global, atual + (sep + sep if atual else "") + novo)
+    return True, "Instruções ausentes acrescentadas."
 
 
 def unregister_projeto(caminho: str) -> None:
@@ -480,7 +395,7 @@ def parse_args() -> argparse.Namespace:
 Exemplos:
   forge_deploy.py --project /caminho/projeto --dry-run
   forge_deploy.py --project /caminho/projeto --git-push
-  forge_deploy.py --all --git-push
+  forge_deploy.py --all --confirm-all --git-push
   forge_deploy.py --list
   forge_deploy.py --unregister /caminho/projeto
 """
@@ -528,6 +443,8 @@ Exemplos:
         help=f"Regex para filtrar agentes (default: {DEFAULT_AGENT_FILTER})"
     )
 
+    parser.add_argument("--confirm-all", action="store_true", help="Confirmar integração em todos os projetos")
+    parser.add_argument("--companions", action="store_true", help="Incluir Estudador e Criador no setup")
     return parser.parse_args()
 
 
@@ -539,12 +456,13 @@ def main():
         sys.exit(0)
 
     if args.unregister:
-        unregister_projeto(args.unregister)
+        with registro_exclusivo():
+            unregister_projeto(args.unregister)
         sys.exit(0)
 
     if args.setup:
         print("\n🔧 Skill Forge — Setup Global\n")
-        modificado, msg = setup_global_triggers(dry_run=args.dry_run)
+        modificado, msg = setup_global_triggers(dry_run=args.dry_run, companions=args.companions)
         icone = "✅" if modificado else "⏭️"
         print(f"   {icone} {msg}")
         if not args.dry_run and modificado:
@@ -560,6 +478,8 @@ def main():
             print("Nenhum projeto registrado. Use --project para deployar individualmente.")
             sys.exit(0)
 
+        if not args.dry_run and not args.confirm_all:
+            raise ValueError("Revise a lista com --all --dry-run e confirme com --all --confirm-all")
         total_alteracoes = 0
         for caminho in projetos:
             total_alteracoes += deploy_projeto(
@@ -584,4 +504,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, RuntimeError, ValueError, re.error) as exc:
+        sys.exit(f"Falha: {exc}")

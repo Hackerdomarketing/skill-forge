@@ -1,7 +1,7 @@
 # Protocolo do Dissector — 8 Fases de Extracao de Metodologia
 
 Protocolo completo para Stage B do pipeline Skill Forge v3.
-Fonte original: Process Dissector (Dissecador de Processos Criativos).
+Método-base: skill instalada `process-dissector`. Consulte o SKILL.md da instalação ativa para o método especializado. Este adaptador governa as entregas e o formato que a Forge consome. Quando o método de origem mudar, confira o contrato com tests/test_pipeline_contract.py.
 
 ## Identidade
 
@@ -24,120 +24,22 @@ Study Bundle do Stage A contendo:
 Arquivos secundarios (consultados quando necessario):
 - `00-contexto.md`, `02-fontes.json`, `04-ausencias-alertas.md`, `08-monitoramento.md`
 
-## Fluxo de 8 Fases
+## Aplicação das oito fases à Forge
 
-### Fase 1 — Recepcao e Diagnostico
+O método especializado e suas perguntas de aprofundamento são mantidos em `process-dissector`. No intercâmbio com a Forge, registre o resultado de cada fase:
 
-1. Ler `index.json` do Study Bundle
-2. Validar completude (arquivos esperados presentes)
-3. Carregar mapa de conhecimento e manual operacional
-4. Apresentar panorama: tema, escopo, quantidade de claims, nivel de certeza geral
-5. Se Study Bundle incompleto (modo abreviado), ajustar fases subsequentes
-
-### Fase 2 — Mapeamento Estrutural
-
-**Progressao do Conhecimento:**
-- Mapear claims por nivel de certeza (Absoluta → Indeterminado)
-- Identificar marcos de desenvolvimento no dominio
-- Documentar como conceitos evoluiram e se conectaram
-- Identificar pontos de ruptura e continuidade
-
-**Marcos de Desenvolvimento:**
-- Estado inicial do dominio
-- Momentos de insight significativo
-- Refinamentos e lapidacoes
-- Estado atual consolidado
-
-### Fase 3 — Extracao de Conhecimento Tacito
-
-**Padroes Implicitos:**
-- Praticas no manual operacional que nao sao explicitamente justificadas
-- Conexoes entre conceitos que existem mas nao sao declaradas
-- Criterios implicitos de avaliacao (o que faz algo funcionar vs falhar)
-- Regras "obvias" para especialistas mas invisiveis para iniciantes
-
-**Conhecimento Implicito:**
-- Principios aplicados sem mencao explicita no Study Bundle
-- Experiencias e contextos que informaram as praticas validadas
-- Pre-requisitos nao documentados
-
-### Fase 4 — Arquitetura Conceitual e Hierarquias
-
-**Hierarquias de Ideias:**
-- Conceitos-mae que geraram sub-conceitos
-- Elementos subordinados e relacoes
-- Niveis de abstracao utilizados
-
-**Hierarquias de Dependencia:**
-- Quais elementos precisam estar estabelecidos antes de outros
-- Sequenciamento critico
-- Pre-requisitos conceituais
-
-**Arquitetura de Informacao:**
-- Como conceitos complexos estao organizados
-- Sistemas de categorizacao emergentes
-- Relacoes entre camadas conceituais
-
-### Fase 5 — Contexto, Continuidade e Conexoes
-
-**Gestao de Contexto:**
-- Contexto explicito vs implicito entre partes do dominio
-- Pontos onde conceitos foram traduzidos ou reformulados
-- Como insights complexos foram destilados
-
-**Evolucao e Acumulacao:**
-- Como cada parte acrescenta sofisticacao ao todo
-- Elementos preservados, transformados ou abandonados
-- Gestao da complexidade crescente
-
-**Fio Condutor:**
-- Elementos que mantem coerencia no dominio
-- Distincao entre evolucao gradual e saltos conceituais
-
-### Fase 6 — Formalizacao de Tecnica/Metodo
-
-**Componentes Fundamentais:**
-- Elementos estruturais que compoem a tecnica/metodo
-- Principios que a governam
-- Diferenciais vs abordagens convencionais
-
-**Funcionamento Tecnico:**
-- Como a tecnica resolve problemas especificos
-- Efeitos produzidos (funcionais, qualitativos)
-- Aplicabilidade e limitacoes
-
-### Fase 7 — Criacao de Modelo Replicavel
-
-**Mapa do Processo:**
-- Sequencia de etapas identificadas
-- Decisoes criticas em cada momento
-- Criterios de avaliacao em cada fase
-
-**Principios Operacionais:**
-- Diretrizes que guiam replicacao
-- Perguntas-chave para navegar o processo
-- Sinais de que esta no caminho certo vs errado
-
-**Ferramentas e Recursos:**
-- Conhecimentos base necessarios
-- Recursos, APIs, ferramentas uteis
-- Como contornar obstaculos conhecidos
-
-### Fase 8 — Padroes Metalinguisticos e Antipadroes
-
-**Terminologia do Dominio:**
-- Termos tecnicos essenciais que a skill deve usar
-- Termos que sao facilmente confundidos
-- Linguagem que indica expertise vs superficialidade
-
-**Antipadroes:**
-- Erros comuns extraidos das controversias
-- Praticas populares que nao tem validacao
-- Armadilhas que so quem tem experiencia conhece
+1. **Recepção.** Confira o índice, a matriz de afirmações e o estudo completo. Uma lacuna no estudo deve voltar ao pesquisador com a pergunta específica.
+2. **Estrutura.** Identifique os conceitos, suas ligações e a evidência que os sustenta.
+3. **Conhecimento tácito.** Documente pré-requisitos, sinais observáveis e erros que um iniciante tenderia a cometer.
+4. **Dependências.** Ordene as decisões para que cada etapa receba o material de que precisa.
+5. **Continuidade.** Registre o que mudou entre versões da prática e em quais condições se aplica.
+6. **Formalização.** Para cada técnica, indique como executá-la, por que funciona, quando usar e limites de evidência.
+7. **Replicação.** Produza um processo executável. Vincule os recursos e os critérios de aceitação às respectivas etapas.
+8. **Linguagem e falhas.** Defina os termos do domínio e transforme erros observados em testes com exemplos. Preserve a distinção entre incerteza factual e escolha do autor.
 
 ## Output — Dissection Package
 
-Diretorio: `workspace/stage-b-dissection/`
+Diretorio: `workspace/stage-b-dissection/<data>/<tema>/`
 
 ### 5 Arquivos Obrigatorios
 
@@ -151,35 +53,7 @@ Diretorio: `workspace/stage-b-dissection/`
 
 ### Manifest de Handoff
 
-`dissection-manifest.json`:
-```json
-{
-  "topic": "domain-name",
-  "study_bundle_path": "workspace/stage-a-study/...",
-  "certainty_profile": {
-    "absolute_truths": 0,
-    "strong_probable": 0,
-    "weak_probable": 0,
-    "popular_unvalidated": 0,
-    "undetermined": 0
-  },
-  "extracted_methodology": {
-    "process_map": "01-process-map.md",
-    "operational_principles": "02-operational-principles.md",
-    "tools_and_resources": "03-tools-and-resources.md",
-    "replicable_model": "04-replicable-model.md",
-    "validation_tests": "05-validation-tests.md"
-  },
-  "skill_recommendations": {
-    "architecture_pattern": "workflow|task-based|reference|capability-based",
-    "estimated_complexity": "simple|moderate|complex",
-    "suggested_references": [],
-    "suggested_scripts": [],
-    "antipatterns": [],
-    "domain_knowledge_blocks": []
-  }
-}
-```
+O modelo canônico é `assets/template-dissection/manifest-template.json`. O programa prepara a estrutura com `status: scaffold`. Complete a metodologia, indique arquitetura e complexidade, mude o estado para `complete` e confira com `scripts/dissector_validate.py --manifest <pasta>/dissection-manifest.json`. O Stage B consome estudo completo. Confira-o com `scripts/estudador_save_bundle.py --check <pasta-do-estudo>` antes de extrair os princípios.
 
 ## Regras do Dissector
 
@@ -187,7 +61,7 @@ Diretorio: `workspace/stage-b-dissection/`
 1. Extrair metodologia REPLICAVEL, nao resumir conhecimento
 2. Cada output deve ser ACIONAVEL — especificar O QUE fazer, nao apenas O QUE saber
 3. Antipadroes sao tao valiosos quanto padroes — dedicar atencao igual
-4. Se o Study Bundle veio em modo abreviado, ajustar profundidade das fases 3-5
+4. Se o Study Bundle veio abreviado, encaminhar ao Stage C ou completar o estudo antes de iniciar o Stage B
 5. O `skill_recommendations` deve ser PRESCRITIVO — recomendar arquitetura, nao listar opcoes
 6. Claims com certeza "Popular sem Validacao" devem virar warnings explicitos
 7. Claims "Indeterminado" devem ser excluidos ou marcados como area de julgamento do usuario

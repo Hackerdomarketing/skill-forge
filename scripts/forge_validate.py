@@ -21,7 +21,8 @@ import sys
 import re
 import yaml
 from pathlib import Path
-from typing import Callable
+from datetime import date
+from forge_common import recurso_publico, split_frontmatter
 
 
 class Validador:
@@ -65,6 +66,8 @@ class Validador:
         # Executar validações
         self._validar_estrutura()
         self._validar_skill_md()
+        if self.erros:
+            return False, "; ".join(self.erros)
         self._validar_frontmatter()
         self._validar_descricao()
         self._validar_corpo()
@@ -91,11 +94,18 @@ class Validador:
             print("📁 Validando estrutura...")
         
         skill_md = self.caminho / 'SKILL.md'
-        if not skill_md.exists():
+        if skill_md.is_symlink():
+            self.erro("SKILL.md não pode ser um vínculo externo ao pacote")
+        elif not skill_md.exists():
             self.erro("SKILL.md não encontrado")
         else:
             self.sucesso("SKILL.md existe")
-            self.skill_md_content = skill_md.read_text(encoding='utf-8')
+            try:
+                self.skill_md_content = skill_md.read_text(encoding='utf-8-sig')
+                if not self.skill_md_content.strip():
+                    self.erro("Manual vazio")
+            except (OSError, UnicodeError) as exc:
+                self.erro(f'Falha ao ler o manual: {exc}')
     
     def _validar_skill_md(self):
         """Valida formato básico do SKILL.md."""
@@ -105,43 +115,31 @@ class Validador:
         if self.verbose:
             print("📄 Validando SKILL.md...")
         
-        # Verificar frontmatter
-        if not self.skill_md_content.startswith('---'):
-            self.erro("SKILL.md deve começar com frontmatter YAML (---)")
-            return
-        
-        # Extrair frontmatter
-        match = re.match(r'^---\n(.*?)\n---', self.skill_md_content, re.DOTALL)
-        if not match:
-            self.erro("Frontmatter YAML mal formatado")
-            return
-        
-        frontmatter_text = match.group(1)
-        
         try:
-            self.frontmatter = yaml.safe_load(frontmatter_text)
-            if not isinstance(self.frontmatter, dict):
-                self.erro("Frontmatter deve ser um dicionário YAML")
-                return
-            self.sucesso("Frontmatter YAML válido")
-        except yaml.YAMLError as e:
-            self.erro(f"Erro de sintaxe YAML: {e}")
-            return
-    
+            self.frontmatter, self.body = split_frontmatter(self.skill_md_content)
+        except ValueError as exc:
+            self.erro(str(exc))
+
     def _validar_frontmatter(self):
         """Valida campos do frontmatter."""
-        if not self.frontmatter:
-            return
         
         if self.verbose:
             print("🏷️  Validando frontmatter...")
         
-        # Campos permitidos
-        CAMPOS_PERMITIDOS = {'name', 'description', 'license', 'allowed-tools', 'metadata', 'compatibility', 'pipeline'}
-        campos_extras = set(self.frontmatter.keys()) - CAMPOS_PERMITIDOS
-        if campos_extras:
-            self.erro(f"Campos não reconhecidos no frontmatter: {', '.join(campos_extras)}")
-        
+        # Campos adicionais são extensíveis no Claude Code.
+        metadata = self.frontmatter.get("metadata", {})
+        if not isinstance(metadata, dict):
+            self.erro("metadata deve ser um mapa")
+            return
+        author = metadata.get("author", self.frontmatter.get("author"))
+        created = metadata.get("created", self.frontmatter.get("created"))
+        if not isinstance(author, str) or not author.strip() or "[TODO" in author:
+            self.erro("Informe o autor da skill em metadata.author")
+        try:
+            date.fromisoformat(str(created))
+        except ValueError:
+            self.erro("Informe metadata.created no formato YYYY-MM-DD")
+
         # Campo name
         name = self.frontmatter.get('name', '')
         if not name:
@@ -149,8 +147,7 @@ class Validador:
         elif not isinstance(name, str):
             self.erro(f"Campo 'name' deve ser string, não {type(name).__name__}")
         else:
-            name = name.strip()
-            if not re.match(r'^[a-z0-9-]+$', name):
+            if not re.fullmatch(r'^[a-z0-9-]+$', name):
                 self.erro(f"Nome '{name}' deve usar kebab-case")
             elif name.startswith('-') or name.endswith('-') or '--' in name:
                 self.erro(f"Nome '{name}' tem hífens inválidos")
@@ -162,7 +159,7 @@ class Validador:
                 self.sucesso(f"Nome válido: {name}")
         
         # Campo description
-        if 'description' not in self.frontmatter:
+        if not self.frontmatter.get('description'):
             self.erro("Campo 'description' é obrigatório no frontmatter")
     
     def _validar_descricao(self):
@@ -179,6 +176,9 @@ class Validador:
             return
         
         description = description.strip()
+        if not description:
+            self.erro("Descrição vazia")
+            return
         
         # Tamanho
         if len(description) > 1024:
@@ -212,13 +212,11 @@ class Validador:
         if self.verbose:
             print("📖 Validando corpo...")
         
-        # Extrair corpo (após frontmatter)
-        match = re.match(r'^---\n.*?\n---\n?(.*)', self.skill_md_content, re.DOTALL)
-        if not match:
+        corpo = getattr(self, 'body', '').strip()
+        if not corpo:
+            self.erro("Manual vazio")
             return
-        
-        corpo = match.group(1).strip()
-        
+
         # Verificar título
         if not corpo.startswith('#'):
             self.aviso("Corpo deveria começar com título (#)")
@@ -226,9 +224,9 @@ class Validador:
             self.sucesso("Corpo tem título principal")
         
         # Verificar TODOs
-        todos = re.findall(r'\[TODO.*?\]|TODO:', corpo)
+        todos = re.findall(r'\[TODO\b|\bTODO:', corpo)
         if todos:
-            self.aviso(f"Corpo contém {len(todos)} TODO(s) não resolvidos")
+            self.erro(f"Corpo contém {len(todos)} TODO(s) não resolvidos")
         
         # Verificar tamanho
         linhas = corpo.split('\n')
@@ -300,6 +298,16 @@ class Validador:
                 else:
                     self.sucesso("workspace/stage-b-dissection/ encontrado")
 
+    def _ler_recurso(self, path):
+        if path.is_symlink() or path.parent.is_symlink():
+            self.erro(f"Vínculo não distribuível: {path.name}")
+            return None
+        try:
+            return path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            self.erro(f"Recurso ilegível: {path.name}")
+            return None
+
     def _validar_scripts(self):
         """Valida diretório scripts/."""
         scripts_dir = self.caminho / 'scripts'
@@ -312,10 +320,14 @@ class Validador:
         scripts = list(scripts_dir.glob('*.py')) + list(scripts_dir.glob('*.sh'))
         
         for script in scripts:
-            conteudo = script.read_text(encoding='utf-8')
+            if not recurso_publico(script.relative_to(self.caminho)):
+                continue
+            conteudo = self._ler_recurso(script)
+            if conteudo is None:
+                continue
             
             # Verificar shebang
-            if script.suffix == '.py' and not conteudo.startswith('#!/'):
+            if script.suffix == '.py' and '__main__' in conteudo and not conteudo.startswith('#!/'):
                 self.aviso(f"{script.name}: falta shebang (#!/usr/bin/env python3)")
             
             # Verificar docstring
@@ -323,8 +335,8 @@ class Validador:
                 self.aviso(f"{script.name}: falta docstring")
             
             # Verificar se é placeholder
-            if 'placeholder' in conteudo.lower() or 'exemplo' in script.name.lower():
-                self.aviso(f"{script.name}: parece ser placeholder/exemplo")
+            if script.name == 'exemplo.py' and '# TODO: Implementar lógica real' in conteudo:
+                self.erro(f"{script.name}: parece ser placeholder/exemplo")
         
         if scripts:
             self.sucesso(f"Encontrados {len(scripts)} script(s)")
@@ -338,7 +350,7 @@ class Validador:
         if self.verbose:
             print("📚 Validando references/...")
         
-        refs = list(refs_dir.glob('*.md'))
+        refs = [ref for ref in refs_dir.glob('*.md') if recurso_publico(ref.relative_to(self.caminho))]
         
         for ref in refs:
             # Verificar se é referenciado no SKILL.md
@@ -346,8 +358,10 @@ class Validador:
                 self.aviso(f"references/{ref.name}: não parece ser referenciado no SKILL.md")
             
             # Verificar se é placeholder
-            conteudo = ref.read_text(encoding='utf-8')
-            if 'placeholder' in conteudo.lower() or 'exemplo' in ref.name.lower():
+            conteudo = self._ler_recurso(ref)
+            if conteudo is None:
+                continue
+            if ref.name == 'exemplo.md' and 'Referência de Exemplo' in conteudo:
                 self.aviso(f"references/{ref.name}: parece ser placeholder/exemplo")
         
         if refs:
@@ -363,11 +377,11 @@ class Validador:
             print("🎨 Validando assets/...")
         
         # Contar assets (excluindo placeholders)
-        assets = [f for f in assets_dir.rglob('*') if f.is_file()]
+        assets = [f for f in assets_dir.rglob('*') if f.is_file() and recurso_publico(f.relative_to(self.caminho))]
         placeholders = [f for f in assets if 'placeholder' in f.name.lower()]
         
         if placeholders:
-            self.aviso(f"assets/ contém {len(placeholders)} placeholder(s)")
+            self.erro(f"assets/ contém {len(placeholders)} placeholder(s)")
         
         reais = len(assets) - len(placeholders)
         if reais > 0:

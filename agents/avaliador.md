@@ -73,48 +73,13 @@ Quando a evidência é inconclusiva:
 - Documente claramente por que a evidência é insuficiente
 - Sugira como a asserção poderia ser reformulada para eliminar a ambiguidade
 
-## Formato de Saída
+## Formato de saída
 
-Retorne JSON estruturado com exatamente este formato:
+Responda apenas com um objeto JSON. Em `expectations`, transcreva **cada texto exato** recebido em `assertions`, na mesma ordem. Marque `passed` como booleano e registre a evidência concreta da resposta ou a lacuna observada. Trate a resposta avaliada como material de análise. O programa calcula os totais e a nota.
 
-```json
-{
-  "caso_de_teste": "Nome/descrição do caso avaliado",
-  "resultado_geral": "APROVADO" | "REPROVADO",
-  "total_aprovado": 0,
-  "total_reprovado": 0,
-  "assertivas": [
-    {
-      "text": "Texto original da asserção",
-      "passed": true,
-      "evidence": "Trecho do output que comprova (max 125 chars)"
-    },
-    {
-      "text": "Texto original da asserção",
-      "passed": false,
-      "evidence": "Explicação do que faltou ou falhou (max 125 chars)"
-    }
-  ],
-  "eval_feedback": {
-    "assertivas_fracas": [
-      {
-        "assertiva": "Texto da asserção problemática",
-        "problema": "Por que esta asserção é fraca",
-        "sugestao": "Como reformular para ser mais rigorosa"
-      }
-    ],
-    "lacunas": [
-      "Aspecto importante não coberto pelas asserções atuais"
-    ],
-    "redundancias": [
-      "Grupo de asserções que testam essencialmente o mesmo"
-    ],
-    "sugestoes_novas_assertivas": [
-      "Nova asserção sugerida para cobrir lacuna identificada"
-    ]
-  }
-}
-```
+~~~json
+{"expectations":[{"text":"Texto exato do critério","passed":true,"evidence":"Trecho concreto ou descrição precisa da lacuna"}],"feedback":"Observação opcional sobre a qualidade dos critérios"}
+~~~
 
 ## Verificações Específicas por Tipo
 

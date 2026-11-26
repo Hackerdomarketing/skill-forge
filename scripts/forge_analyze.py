@@ -19,7 +19,7 @@ Analisa:
 
 import sys
 import re
-import yaml
+from forge_common import split_frontmatter
 from pathlib import Path
 from collections import defaultdict
 
@@ -67,13 +67,11 @@ class Analisador:
     
     def _extrair_frontmatter(self):
         """Extrai frontmatter YAML."""
-        match = re.match(r'^---\n(.*?)\n---', self.skill_md_content, re.DOTALL)
-        if match:
-            try:
-                self.frontmatter = yaml.safe_load(match.group(1)) or {}
-            except yaml.YAMLError:
-                self.frontmatter = {}
-    
+        try:
+            self.frontmatter, _ = split_frontmatter(self.skill_md_content)
+        except ValueError as exc:
+            self.sugestoes.append(str(exc))
+
     def _analisar_tamanho(self):
         """Analisa tamanho dos arquivos para eficiência de contexto."""
         
@@ -128,7 +126,7 @@ class Analisador:
         
         # Verificar elementos de qualidade
         tem_quando_usar = any(p in description.lower() for p in 
-            ['usar quando', 'when', 'para:', 'for:', 'cenário', 'scenario'])
+            ['usar quando', 'ativar quando', 'when', 'para:', 'for:', 'cenário', 'scenario'])
         tem_exemplos = any(p in description.lower() for p in 
             ['exemplo', 'example', '(1)', '(2)', 'inclui', 'include'])
         tem_formato = any(p in description.lower() for p in 
@@ -152,10 +150,10 @@ class Analisador:
                 "para maior clareza sobre quando ativar a habilidade."
             )
         
-        if len(description) < 100:
+        if len(description) < 50:
             self.sugestoes.append(
                 "Descrição muito curta. Descrições efetivas geralmente têm "
-                "100-500 caracteres com cenários de ativação detalhados."
+                "50 ou mais caracteres com cenários de ativação detalhados."
             )
     
     def _analisar_estrutura(self):

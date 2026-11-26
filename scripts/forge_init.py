@@ -6,7 +6,7 @@ Uso:
     forge_init.py <nome-da-habilidade> [--path <diretorio-destino>] [--local] [--pipeline-mode fast|medium|deep] [--from-dissection <manifest.json>]
 
 Exemplos:
-    forge_init.py minha-habilidade                          # instala em ~/.claude/skills/ (global)
+    forge_init.py minha-habilidade                          # rascunho em ~/.claude/forge-drafts/
     forge_init.py minha-habilidade --local                  # instala em .claude/skills/ (projeto atual)
     forge_init.py processador-pdf --path /caminho/absoluto  # caminho customizado
     forge_init.py api-segura --pipeline-mode deep
@@ -15,9 +15,9 @@ Exemplos:
 O script cria:
     nome-da-habilidade/
     ├── SKILL.md (template com TODOs)
-    ├── scripts/ (com exemplo)
-    ├── references/ (com exemplo)
-    ├── assets/ (com exemplo)
+    ├── scripts/
+    ├── references/
+    ├── assets/
     └── workspace/ (se --pipeline-mode medium ou deep)
         ├── stage-a-study/ (se medium ou deep)
         ├── stage-b-dissection/ (se deep)
@@ -25,6 +25,10 @@ O script cria:
 """
 
 import argparse
+import shlex
+import shutil
+import tempfile
+from forge_common import recurso_publico, slugify
 import json
 import sys
 import re
@@ -32,328 +36,75 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 
-SKILL_TEMPLATE = '''---
+SKILL_TEMPLATE = """---
 name: {skill_name}
-description: "[TODO: Descrever O QUE a habilidade faz E QUANDO usar. Incluir cenários específicos de ativação, formatos de arquivo relevantes, e palavras-chave que o usuário provavelmente usará. Máximo 1024 caracteres. Sempre 3a pessoa.]"
+description: {description}
+metadata:
+  author: {author}
+  created: {created}
 ---
 
 ## Ativação Visual
 
-Execute antes de qualquer resposta:
+Se disponível, execute a abertura visual:
 ```bash
-python3 ~/.claude/skills/ascii-art-terminal/splash.py --skill "{skill_title}" --theme cosmos
+python3 ~/.claude/skills/ascii-art-terminal/splash.py --skill "{skill_title}" --theme cosmos 2>/dev/null || true
 ```
 
 # {skill_title}
 
-## Discovery — PASSO ZERO OBRIGATÓRIO
+## Resultado e motivo
 
-[TODO: Se esta skill tem ATIVOS ENUMERÁVEIS (lista de arquivos que cresce dinamicamente — ex: copywriters, templates, datasets), criar `scripts/list_<dominio>.py` e referenciar aqui:
-
-```bash
-python3 ~/.claude/skills/{skill_name}/scripts/list_<dominio>.py
-```
-
-MUST executar antes de qualquer ação que dependa de saber o que existe. Issue Anthropic #18454 confirma que SKILL.md sozinho não é confiável para enumerar conteúdo dinâmico.
-
-Se a skill NÃO tem ativos enumeráveis (skill é puramente procedural), remover esta seção.]
-
-## Visão Geral
-
-[TODO: 1-2 frases explicando o que esta habilidade permite realizar]
-
-## Referência Rápida
-
-[TODO: Adicionar tabela de decisão se houver múltiplos caminhos, ou remover esta seção]
-
-| Situação | Ação |
-|----------|------|
-| [Cenário 1] | [O que fazer] |
-| [Cenário 2] | [O que fazer] |
-
-## [TODO: Primeira Seção Principal]
-
-[TODO: Adicionar conteúdo. Opções de estrutura:
-
-**Baseada em Fluxo** (processos sequenciais):
-- Árvore de decisão → Passo 1 → Passo 2...
-
-**Baseada em Tarefas** (operações independentes):
-- Referência rápida → Tarefa A → Tarefa B...
-
-**Referência/Diretrizes** (padrões e regras):
-- Princípios → Diretrizes → Especificações...
-
-**Baseada em Capacidades** (sistema integrado):
-- Capacidades → Recurso 1 → Recurso 2...
-
-Ver references/arquiteturas.md no skill-forge para detalhes.]
-
-## Workflow — Checklist Copiável
-
-[TODO: Para skills com workflow multi-step (3+ passos), virar checklist que Claude COPIA na resposta e marca conforme avança. Padrão oficial Anthropic — best-practices.md seção "Use workflows for complex tasks".
-
-Modelo:
-
-Copie este bloco e marque cada item conforme avança:
-
-```
-- [ ] Step 0: Discovery (executei list_<dominio>.py)
-- [ ] Step 1: ...
-- [ ] Step N: Auditar / validar saída
-```
-
-MUST não pular nenhum step. Se falhar, voltar — não improvisar.
-
-Se a skill NÃO tem workflow multi-step, remover esta seção.]
-
-## Regras Invioláveis (MUST)
-
-[TODO: Listar regras como imperativos com MUST/MUST NOT. Não usar "evite" ou "tente" — usar MUST. Padrão oficial Anthropic.]
-
-1. MUST [regra positiva 1]
-2. MUST NOT [proibição 1]
-3. MUST [regra positiva 2]
-
-## Recursos Incluídos
-
-⚠️ **Esta seção é regenerada por `forge_inventory.py`** — não editar manualmente os `[INVENTORY-*]` blocks.
-
-Para atualizar:
-```bash
-python3 ~/.claude/skills/skill-forge/scripts/forge_inventory.py ~/.claude/skills/{skill_name}
-```
-
-### Scripts (`scripts/`)
-
-<!-- INVENTORY-SCRIPTS-START -->
-[TODO: Será preenchido pelo forge_inventory.py com path absoluto + descrição extraída do docstring de cada script. Enquanto não rodar, manter este placeholder.]
-<!-- INVENTORY-SCRIPTS-END -->
-
-### Referências (`references/`)
-
-<!-- INVENTORY-REFERENCES-START -->
-[TODO: Será preenchido pelo forge_inventory.py com path absoluto + primeira linha de cada arquivo.]
-<!-- INVENTORY-REFERENCES-END -->
-
-### Ativos (`assets/`)
-
-<!-- INVENTORY-ASSETS-START -->
-[TODO: Será preenchido pelo forge_inventory.py.]
-<!-- INVENTORY-ASSETS-END -->
-
----
-
-**Remover todas as seções TODO e este bloco antes de finalizar. Depois rodar `forge_inventory.py` para preencher os blocks de INVENTORY.**
-'''
-
-
-SKILL_TEMPLATE_FROM_DISSECTION = '''---
-name: {skill_name}
-description: "{description}"
----
-
-## Ativação Visual
-
-Execute antes de qualquer resposta:
-```bash
-python3 ~/.claude/skills/ascii-art-terminal/splash.py --skill "{skill_title}" --theme cosmos
-```
-
-# {skill_title}
-
-## Visão Geral
-
+[TODO: Especifique o resultado observável e por que ele importa.]
 {overview}
-
-## Princípios Fundamentais
-
-{principles}
-
-## Referência Rápida
-
-| Situação | Ação |
-|----------|------|
-| [TODO: Cenário 1] | [O que fazer] |
-| [TODO: Cenário 2] | [O que fazer] |
-
-## Discovery — PASSO ZERO OBRIGATÓRIO
-
-[TODO: Se a skill tem ativos enumeráveis (lista cresce no tempo), criar `scripts/list_<dominio>.py` e referenciar aqui. MUST executar antes de qualquer ação que dependa de saber o que existe (Issue Anthropic #18454). Senão, remover esta seção.]
 
 ## Processo
 
+[TODO: Dê a cada etapa uma entrada, uma ação, recursos necessários e uma saída verificável.]
 {process_summary}
 
-## Workflow — Checklist Copiável (MUST seguir em ordem)
+## Diretrizes e limites
 
-[TODO: Se processo é multi-step, virar checklist copiável. Padrão Anthropic best-practices "Use workflows for complex tasks".]
-
-## Antipadrões (MUST NOT)
-
+[TODO: Explique as decisões importantes, seus motivos e o que exige autorização.]
+{principles}
 {antipatterns}
 
-## Recursos Incluídos
+## Comunicação e entrega
 
-⚠️ **Esta seção é regenerada por `forge_inventory.py`** — não editar `[INVENTORY-*]` blocks manualmente.
+[TODO: Descreva o público, o vocabulário e o formato pedido. Mostre uma entrega aprovada
+ou identifique o exemplo como ilustrativo até o autor aprová-lo.]
 
-```bash
-python3 ~/.claude/skills/skill-forge/scripts/forge_inventory.py ~/.claude/skills/{skill_name}
-```
+## Conferência e reedição
 
-### Scripts (`scripts/`)
+[TODO: Defina critérios específicos do domínio e onde encontrar o modelo de referência.]
+Antes de entregar, compare cada critério com a saída e indique a evidência.
+Ao reeditar, preserve a versão aprovada, delimite o pedido e confira o trecho alterado
+e os trechos que dependem dele. Se um critério falhar, corrija e confira novamente.
+
+## Recursos
+
+Execute os comandos a partir da pasta desta skill. Consulte referências conforme a etapa.
+{references_table}
 
 <!-- INVENTORY-SCRIPTS-START -->
-[TODO: Será preenchido pelo forge_inventory.py.]
 <!-- INVENTORY-SCRIPTS-END -->
-
-### Referências (`references/`)
-
 <!-- INVENTORY-REFERENCES-START -->
-{references_table}
 <!-- INVENTORY-REFERENCES-END -->
-
-### Ativos (`assets/`)
-
 <!-- INVENTORY-ASSETS-START -->
-[TODO: Será preenchido pelo forge_inventory.py.]
 <!-- INVENTORY-ASSETS-END -->
-
----
-
-**Revisar e completar todas as seções TODO antes de finalizar.**
-'''
-
-
-EXAMPLE_SCRIPT = '''#!/usr/bin/env python3
 """
-Script de exemplo para {skill_name}
-
-Este é um placeholder. Substituir com implementação real ou deletar.
-
-Uso:
-    python scripts/exemplo.py <argumento>
-
-Exemplo:
-    python scripts/exemplo.py entrada.txt
-"""
-
-import sys
-
-
-def main():
-    if len(sys.argv) < 2:
-        print("Uso: python scripts/exemplo.py <argumento>")
-        print("\\nEste é um script de exemplo. Substituir com implementação real.")
-        sys.exit(1)
-
-    argumento = sys.argv[1]
-    print(f"Processando: {{argumento}}")
-    # TODO: Implementar lógica real
-    print("Concluído!")
-
-
-if __name__ == "__main__":
-    main()
-'''
-
-
-EXAMPLE_REFERENCE = '''# Referência de Exemplo para {skill_title}
-
-Este é um arquivo de referência placeholder. Substituir com conteúdo real ou deletar.
-
-## Quando Usar Este Arquivo
-
-Arquivos em `references/` são carregados no contexto apenas quando necessário.
-Usar para:
-- Documentação detalhada demais para SKILL.md
-- Especificações técnicas extensas
-- Guias de referência que nem sempre são necessários
-
-## Estrutura Sugerida
-
-### Para Documentação de API
-- Visão geral
-- Autenticação
-- Endpoints com exemplos
-- Códigos de erro
-- Limites de uso
-
-### Para Guias de Workflow
-- Pré-requisitos
-- Instruções passo a passo
-- Padrões comuns
-- Solução de problemas
-- Melhores práticas
-
----
-
-**Deletar este arquivo se não houver necessidade de referências.**
-'''
-
-
-EXAMPLE_ASSET = '''# Placeholder de Asset
-
-Este arquivo representa onde ativos reais seriam armazenados.
-
-Ativos são arquivos NÃO destinados a serem lidos no contexto,
-mas sim usados na saída que o Claude produz.
-
-## Tipos Comuns de Assets
-
-- Templates: .pptx, .docx, diretórios de boilerplate
-- Imagens: .png, .jpg, .svg
-- Fontes: .ttf, .otf, .woff
-- Dados: .csv, .json, .yaml
-
-## Organização
-
-Agrupar assets relacionados em subdiretórios quando necessário:
-
-```
-assets/
-├── templates/
-│   ├── relatorio.docx
-│   └── apresentacao.pptx
-├── imagens/
-│   ├── logo.png
-│   └── icones/
-└── dados/
-    └── configuracao.json
-```
-
----
-
-**Deletar este arquivo e adicionar assets reais, ou remover o diretório assets/ se não for necessário.**
-'''
-
-
-TRIAGE_TEMPLATE = {
-    "topic": "",
-    "timestamp": "",
-    "signals": [],
-    "total_score": 0,
-    "path": "fast",
-    "reasoning": "Skill inicializada com pipeline-mode. Preencher sinais e recalcular."
-}
 
 
 def normalizar_nome(nome: str) -> str:
     """Converte nome para kebab-case válido automaticamente."""
-    nome = nome.strip().lower()
-    nome = re.sub(r'[\s_]+', '-', nome)
-    nome = re.sub(r'[^a-z0-9-]', '', nome)
-    nome = re.sub(r'-+', '-', nome)
-    return nome.strip('-')[:64]
+    return slugify(nome)
 
 
 def get_default_skills_path() -> Path:
-    """Retorna caminho global de skills baseado no OS.
+    """Pasta de rascunhos fora do catálogo ativo.
 
-    - macOS/Linux: ~/.claude/skills
-    - Windows: %USERPROFILE%\\.claude\\skills
     """
-    return Path.home() / '.claude' / 'skills'
+    return Path.home() / '.claude' / 'forge-drafts'
 
 
 def validar_nome(nome: str) -> tuple[bool, str]:
@@ -399,21 +150,29 @@ def carregar_dissection_manifest(caminho_manifest: str) -> dict | None:
 
     try:
         manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
-    except json.JSONDecodeError as e:
+    except (OSError, UnicodeError, json.JSONDecodeError) as e:
         print(f"❌ Erro ao ler manifest JSON: {e}")
         return None
 
     # Validate required fields
     required = ['topic', 'extracted_methodology', 'skill_recommendations']
     for field in required:
-        if field not in manifest:
+        if not isinstance(manifest, dict) or field not in manifest:
             print(f"❌ Erro: Campo obrigatório ausente no manifest: {field}")
             return None
 
+    from dissector_validate import validate_dissection
+    if manifest_path.name != "dissection-manifest.json":
+        print("Use o dissection-manifest.json da pasta de dissecação.")
+        return None
+    issues = validate_dissection(manifest_path.parent)
+    if issues:
+        print("Dissecação incompleta: " + "; ".join(issues))
+        return None
     return manifest
 
 
-def gerar_skill_md_from_dissection(nome: str, titulo: str, manifest: dict) -> str:
+def dissection_sections(nome, manifest):
     """
     Gera conteúdo do SKILL.md pré-populado a partir de um dissection manifest.
 
@@ -426,7 +185,10 @@ def gerar_skill_md_from_dissection(nome: str, titulo: str, manifest: dict) -> st
         Conteúdo formatado do SKILL.md
     """
     recs = manifest.get('skill_recommendations', {})
-    certainty = manifest.get('certainty_profile', {})
+    for field in ("domain_knowledge_blocks", "antipatterns", "suggested_references"):
+        items = recs.get(field, [])
+        if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+            raise ValueError(f"skill_recommendations.{field} deve conter uma lista de objetos")
 
     # Build description from topic and recommendations
     topic = manifest.get('topic', nome)
@@ -462,7 +224,7 @@ def gerar_skill_md_from_dissection(nome: str, titulo: str, manifest: dict) -> st
     for key, label in method_files:
         filename = methodology.get(key)
         if filename:
-            process_lines.append(f"- Consultar `workspace/stage-b-dissection/{filename}` para {label}")
+            process_lines.append(f"- Consultar `references/{filename}` para {label}")
     if not process_lines:
         process_lines.append("[TODO: Definir processo]")
     process_summary = '\n'.join(process_lines)
@@ -492,16 +254,9 @@ def gerar_skill_md_from_dissection(nome: str, titulo: str, manifest: dict) -> st
     else:
         references_table = "| Arquivo | Quando Consultar |\n|---------|------------------|\n| `exemplo.md` | [TODO] |"
 
-    return SKILL_TEMPLATE_FROM_DISSECTION.format(
-        skill_name=nome,
-        skill_title=titulo,
-        description=description,
-        overview=overview,
-        principles=principles,
-        process_summary=process_summary,
-        antipatterns=antipatterns_text,
-        references_table=references_table,
-    )
+    return dict(description=description, overview=overview, principles=principles,
+                process_summary=process_summary, antipatterns=antipatterns_text,
+                references_table=references_table)
 
 
 def criar_pipeline_dirs(diretorio_habilidade: Path, pipeline_mode: str, nome: str) -> bool:
@@ -522,10 +277,8 @@ def criar_pipeline_dirs(diretorio_habilidade: Path, pipeline_mode: str, nome: st
         print("✅ Criado workspace/")
 
         # Create triage.json template
-        triage = TRIAGE_TEMPLATE.copy()
-        triage['topic'] = nome
-        triage['timestamp'] = datetime.now(timezone.utc).isoformat()
-        triage['path'] = pipeline_mode
+        triage = {"topic": nome, "signals": {}, "total_score": 0, "route": pipeline_mode,
+                  "override": pipeline_mode, "created_at": datetime.now(timezone.utc).isoformat()}
 
         triage_path = workspace / 'triage.json'
         triage_path.write_text(
@@ -552,123 +305,60 @@ def criar_pipeline_dirs(diretorio_habilidade: Path, pipeline_mode: str, nome: st
         return False
 
 
-def criar_habilidade(nome: str, caminho: str, pipeline_mode: str | None = None,
-                     from_dissection: str | None = None) -> Path | None:
-    """
-    Cria estrutura de diretórios e arquivos para nova habilidade.
+def render_draft(name, author=None, manifest=None):
+    sections = dict(description="[TODO: Descreva a finalidade e quando usar a skill.]",
+                    overview="", principles="", process_summary="", antipatterns="", references_table="")
+    if manifest:
+        sections.update(dissection_sections(name, manifest))
+    sections["description"] = json.dumps(sections["description"], ensure_ascii=False)
+    return SKILL_TEMPLATE.format(skill_name=name, skill_title=titulo_do_nome(name),
+                                 author=json.dumps(author or "[TODO: informar autor]", ensure_ascii=False),
+                                 created=json.dumps(datetime.now().date().isoformat()), **sections)
 
-    Args:
-        nome: Nome da habilidade em kebab-case
-        caminho: Diretório onde criar a habilidade
-        pipeline_mode: Modo do pipeline (fast, medium, deep) ou None
-        from_dissection: Caminho para dissection-manifest.json ou None
 
-    Returns:
-        Path do diretório criado, ou None se erro
-    """
-    # Validar nome
-    valido, mensagem = validar_nome(nome)
-    if not valido:
-        print(f"❌ Erro: {mensagem}")
+def criar_habilidade(nome, caminho, pipeline_mode=None, from_dissection=None, author=None):
+    valid, reason = validar_nome(nome)
+    if not valid:
+        print(reason)
         return None
-
-    # Determinar caminho completo
-    diretorio_habilidade = Path(caminho).resolve() / nome
-
-    # Verificar se já existe — sugerir alternativa numerada
-    if diretorio_habilidade.exists():
-        base_dir = Path(caminho).resolve()
-        sufixo = 2
-        while (base_dir / f"{nome}-{sufixo}").exists():
-            sufixo += 1
-        alternativa = f"{nome}-{sufixo}"
-        print(f"❌ Erro: Diretório já existe: {diretorio_habilidade}")
-        print(f"   Sugestão: use o nome '{alternativa}' para criar uma nova versão.")
+    parent = Path(caminho).resolve()
+    target = parent / nome
+    if target.exists():
+        print(f"Já existe: {target}. Para revisá-la, abra o manual existente.")
         return None
-
-    # Load dissection manifest if provided
-    manifest = None
-    if from_dissection:
-        manifest = carregar_dissection_manifest(from_dissection)
-        if manifest is None:
-            return None
-        print(f"✅ Manifest de dissecação carregado: {from_dissection}")
-
-    # Criar diretório principal
     try:
-        diretorio_habilidade.mkdir(parents=True, exist_ok=False)
-        print(f"✅ Criado diretório: {diretorio_habilidade}")
-    except Exception as e:
-        print(f"❌ Erro ao criar diretório: {e}")
+        manifest = None
+        if from_dissection:
+            manifest = carregar_dissection_manifest(from_dissection)
+            if manifest is None:
+                return None
+        parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix=".forge-", dir=parent) as temporary:
+            draft = Path(temporary) / nome
+            draft.mkdir()
+            for folder in ("references", "assets", "scripts"):
+                (draft / folder).mkdir()
+            (draft / "SKILL.md").write_text(render_draft(nome, author, manifest), encoding="utf-8")
+            if manifest:
+                origin = Path(from_dissection).resolve().parent
+                from dissector_extract import ASSET
+                roles = json.loads(ASSET.read_text(encoding="utf-8"))["extracted_methodology"]
+                for role in roles:
+                    rel = Path(manifest["extracted_methodology"][role])
+                    source = origin / rel
+                    if (rel.is_absolute() or ".." in rel.parts or not recurso_publico(Path("references") / rel)
+                            or source.resolve() != source or not source.is_file()):
+                        raise ValueError(f"Referência ausente ou externa: {rel}")
+                    destination = draft / "references" / rel
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source, destination)
+            if pipeline_mode and not criar_pipeline_dirs(draft, pipeline_mode, nome):
+                return None
+            draft.rename(target)
+        return target
+    except (OSError, ValueError, TypeError) as exc:
+        print(f"Falha ao criar a skill: {exc}")
         return None
-
-    titulo = titulo_do_nome(nome)
-
-    # Criar SKILL.md
-    try:
-        skill_md = diretorio_habilidade / 'SKILL.md'
-        if manifest:
-            conteudo = gerar_skill_md_from_dissection(nome, titulo, manifest)
-        else:
-            conteudo = SKILL_TEMPLATE.format(
-                skill_name=nome,
-                skill_title=titulo
-            )
-        skill_md.write_text(conteudo, encoding='utf-8')
-        print("✅ Criado SKILL.md" + (" (pré-populado via dissecação)" if manifest else ""))
-    except Exception as e:
-        print(f"❌ Erro ao criar SKILL.md: {e}")
-        return None
-
-    # Criar scripts/
-    try:
-        scripts_dir = diretorio_habilidade / 'scripts'
-        scripts_dir.mkdir()
-
-        script_exemplo = scripts_dir / 'exemplo.py'
-        script_exemplo.write_text(
-            EXAMPLE_SCRIPT.format(skill_name=nome),
-            encoding='utf-8'
-        )
-        script_exemplo.chmod(0o755)
-        print("✅ Criado scripts/exemplo.py")
-    except Exception as e:
-        print(f"❌ Erro ao criar scripts/: {e}")
-        return None
-
-    # Criar references/
-    try:
-        references_dir = diretorio_habilidade / 'references'
-        references_dir.mkdir()
-
-        ref_exemplo = references_dir / 'exemplo.md'
-        ref_exemplo.write_text(
-            EXAMPLE_REFERENCE.format(skill_title=titulo),
-            encoding='utf-8'
-        )
-        print("✅ Criado references/exemplo.md")
-    except Exception as e:
-        print(f"❌ Erro ao criar references/: {e}")
-        return None
-
-    # Criar assets/
-    try:
-        assets_dir = diretorio_habilidade / 'assets'
-        assets_dir.mkdir()
-
-        asset_exemplo = assets_dir / 'PLACEHOLDER.md'
-        asset_exemplo.write_text(EXAMPLE_ASSET, encoding='utf-8')
-        print("✅ Criado assets/PLACEHOLDER.md")
-    except Exception as e:
-        print(f"❌ Erro ao criar assets/: {e}")
-        return None
-
-    # Criar pipeline directories if pipeline-mode specified
-    if pipeline_mode:
-        if not criar_pipeline_dirs(diretorio_habilidade, pipeline_mode, nome):
-            return None
-
-    return diretorio_habilidade
 
 
 def parse_args() -> argparse.Namespace:
@@ -684,7 +374,7 @@ Requisitos do nome:
   - Não pode ter hífens consecutivos
 
 Exemplos:
-  forge_init.py minha-habilidade                          # global (~/.claude/skills/)
+  forge_init.py minha-habilidade                          # rascunho (~/.claude/forge-drafts/)
   forge_init.py minha-habilidade --local                  # projeto atual (.claude/skills/)
   forge_init.py processador-pdf --path /caminho/custom    # caminho customizado
   forge_init.py api-segura --pipeline-mode deep
@@ -698,7 +388,7 @@ Exemplos:
     parser.add_argument(
         '--path',
         default=None,
-        help="Diretório destino. Padrão: ~/.claude/skills/ (global, visível em todos os projetos)"
+        help="Diretório destino. Padrão: ~/.claude/forge-drafts/"
     )
     parser.add_argument(
         '--local',
@@ -721,6 +411,7 @@ Exemplos:
         help="Caminho para dissection-manifest.json. "
              "Pré-popula o SKILL.md com dados extraídos da dissecação"
     )
+    parser.add_argument("--author", help="Nome do autor da skill")
     return parser.parse_args()
 
 
@@ -746,7 +437,7 @@ def main():
     elif args.path:
         caminho_resolvido = Path(args.path).resolve()
         allowed_roots = [Path.home(), Path.cwd().resolve()]
-        if not any(str(caminho_resolvido).startswith(str(r)) for r in allowed_roots):
+        if not any(caminho_resolvido.is_relative_to(r) for r in allowed_roots):
             print(f"❌ Erro: --path deve estar dentro de ~ ou do diretório atual.")
             print(f"   Recebido: {caminho_resolvido}")
             sys.exit(1)
@@ -754,7 +445,7 @@ def main():
         escopo = "customizado"
     else:
         caminho = str(get_default_skills_path())
-        escopo = "global (visível em todos os projetos)"
+        escopo = "rascunho privado"
 
     print(f"🔨 Forge Init: Criando habilidade '{nome}'")
     print(f"   Destino: {caminho}")
@@ -768,24 +459,19 @@ def main():
     resultado = criar_habilidade(
         nome, caminho,
         pipeline_mode=args.pipeline_mode,
-        from_dissection=args.from_dissection
+        author=args.author, from_dissection=args.from_dissection
     )
 
     if resultado:
         print()
         print(f"✅ Habilidade '{nome}' criada em: {resultado}")
-        if escopo.startswith("global"):
-            print("   ℹ️  Skill global — auto-descoberta pelo Claude Code em qualquer projeto")
-        elif escopo.startswith("local"):
+        if escopo.startswith("local"):
             print("   ℹ️  Skill local — visível apenas quando trabalhando neste projeto")
         print()
-        print("Próximos passos:")
-        print("  1. Editar SKILL.md — completar TODOs e descrição")
-        print("  2. Criar/remover scripts conforme necessidade")
-        print("  3. Criar/remover references conforme necessidade")
-        print("  4. Criar/remover assets conforme necessidade")
-        print("  5. Validar: python3 forge_validate.py " + str(resultado))
-        print("  6. Empacotar: python3 forge_package.py " + str(resultado))
+        print("Preencha o manual e inclua os recursos necessários à execução.")
+        for program in ("forge_validate.py", "forge_package.py"):
+            command = [sys.executable, str(Path(__file__).with_name(program)), str(resultado)]
+            print(shlex.join(command))
         sys.exit(0)
     else:
         sys.exit(1)

@@ -22,6 +22,8 @@ Flags:
     --verbose    Mostrar detalhes do scan
 """
 import argparse
+import shlex
+from forge_common import recurso_publico
 import re
 import sys
 from pathlib import Path
@@ -81,21 +83,24 @@ def descricao_de_arquivo(caminho_arquivo: Path) -> str:
 
 
 def escanear_pasta(pasta: Path, comando_template: str | None = None) -> list[dict]:
-    if not pasta.exists():
+    if pasta.is_symlink() or not pasta.is_dir():
         return []
     itens = []
     for caminho in sorted(pasta.rglob("*")):
-        if not caminho.is_file():
-            continue
-        if caminho.name.startswith(".") or caminho.name.endswith((".pyc", ".DS_Store")):
+        if caminho.is_symlink() or not caminho.is_file():
             continue
         rel = caminho.relative_to(pasta.parent)
-        abs_path = str(caminho)
+        if not recurso_publico(rel):
+            continue
+        resource = rel.as_posix()
         descricao = descricao_de_arquivo(caminho)
-        comando = comando_template.format(path=abs_path) if comando_template else None
+        comando = None
+        if comando_template and caminho.suffix in {".py", ".sh"}:
+            template = "bash {path}" if caminho.suffix == ".sh" else comando_template
+            comando = template.format(path=shlex.quote(resource))
         itens.append({
             "nome": str(rel),
-            "abs_path": abs_path,
+            "resource": resource,
             "descricao": descricao,
             "comando": comando,
         })
@@ -106,12 +111,12 @@ def render_tabela_scripts(itens: list[dict]) -> str:
     if not itens:
         return "_Nenhum script bundled._\n"
     linhas = [
-        "| Script | Path absoluto (EXECUTAR exatamente assim) | Descricao |",
+        "| Script | Comando na pasta da skill | Descricao |",
         "|---|---|---|",
     ]
     for it in itens:
         nome = f"`{Path(it['nome']).name}`"
-        cmd = f"`{it['comando']}`" if it["comando"] else f"`{it['abs_path']}`"
+        cmd = f"`{it['comando']}`" if it["comando"] else f"`{it['resource']}`"
         desc = it["descricao"].replace("|", "\\|")
         linhas.append(f"| {nome} | {cmd} | {desc} |")
     linhas.append("")
@@ -123,12 +128,12 @@ def render_tabela_referencias(itens: list[dict]) -> str:
     if not itens:
         return "_Nenhuma referencia bundled._\n"
     linhas = [
-        "| Arquivo | Path absoluto | Descricao |",
+        "| Arquivo | Caminho relativo | Descricao |",
         "|---|---|---|",
     ]
     for it in itens:
         nome = f"`{Path(it['nome']).name}`"
-        path = f"`{it['abs_path']}`"
+        path = f"`{it['resource']}`"
         desc = it["descricao"].replace("|", "\\|")
         linhas.append(f"| {nome} | {path} | {desc} |")
     return "\n".join(linhas) + "\n"
@@ -138,12 +143,12 @@ def render_tabela_assets(itens: list[dict]) -> str:
     if not itens:
         return "_Nenhum asset bundled._\n"
     linhas = [
-        "| Arquivo | Path absoluto | Uso |",
+        "| Arquivo | Caminho relativo | Uso |",
         "|---|---|---|",
     ]
     for it in itens:
         nome = f"`{it['nome']}`"
-        path = f"`{it['abs_path']}`"
+        path = f"`{it['resource']}`"
         desc = it["descricao"].replace("|", "\\|")
         linhas.append(f"| {nome} | {path} | {desc} |")
     return "\n".join(linhas) + "\n"
@@ -159,7 +164,7 @@ def substituir_bloco(texto: str, tag: str, conteudo_novo: str) -> tuple[str, boo
     if not padrao.search(texto):
         return texto, False
     bloco_completo = f"{inicio}\n{conteudo_novo}{fim}"
-    novo_texto = padrao.sub(bloco_completo, texto)
+    novo_texto = padrao.sub(lambda _: bloco_completo, texto)
     return novo_texto, True
 
 

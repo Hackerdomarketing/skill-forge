@@ -49,7 +49,7 @@ Ambos presentes no mesmo documento        → MISTO
 
 | Tipo | Ação |
 |------|------|
-| Pesquisa | Pré-formatar como Study Bundle → Stage A |
+| Pesquisa | Encaminhar a pesquisa original ao Stage A e preservar sua proveniência |
 | Conversa | Executar Fases 2-6 deste protocolo |
 | Misto | Separar blocos por tipo → processar cada um → unificar outputs |
 
@@ -156,7 +156,7 @@ Comparar premissas estabelecidas no início da conversa com conclusões do final
 
 ## Fase 6 — Montagem do Canonical State Bundle
 
-Gerar o output estruturado que alimenta os stages seguintes.
+Salvar em `workspace/stage-0/<data>/<sessao>/` sem substituir sessões anteriores. Gerar o output estruturado que alimenta os stages seguintes.
 
 ### Arquivo: `canonical-state.json`
 
@@ -168,7 +168,7 @@ Gerar o output estruturado que alimenta os stages seguintes.
       "id": "objeto-1",
       "name": "nome descritivo do objeto",
       "canonical_state": "conteúdo do estado final canônico",
-      "evolution_pattern": "linear|regressao|fusao|ramificacao|abandono|retorno|invalida",
+      "evolution_pattern": "evolucao|regressao|fusao|ramificacao|abandono_implicito|retorno_modificado|invalida_premissa",
       "version_count": 0,
       "confidence": "alta|media|baixa",
       "warnings": []
@@ -176,7 +176,7 @@ Gerar o output estruturado que alimenta os stages seguintes.
   ],
   "premissa_conflicts": [],
   "research_blocks": [],
-  "recommended_handoff": "stage-a|dissector|stage-c",
+  "recommended_handoff": "stage-a|triage",
   "handoff_justification": "razão da recomendação"
 }
 ```
@@ -206,10 +206,9 @@ Com o Canonical State Bundle gerado:
 
 | Situação | Handoff recomendado |
 |----------|---------------------|
-| Objetos são metodologias/processos complexos | Dissector (Stage B) |
-| Objetos são conhecimento de domínio | Estudador (Stage A) |
-| Objetos são componentes diretos de uma skill | Stage C direto |
-| Misto com blocos de pesquisa | Stage A para pesquisa + Dissector/Stage C para conversas |
+| Pesquisa pura | Stage A, preservando o material bruto e suas fontes |
+| Conversa | Triage Gate decide a rota com base nos sinais |
+| Misto | Triage Gate recebe o estado canônico com os blocos de pesquisa anexos. Encaminhar esses blocos ao estudo quando a rota incluir Stage A. |
 
 Apresentar ao usuário: "Identifiquei [N] objetos com padrão [padrão]. Estado canônico extraído. Recomendo [handoff] porque [razão]. Quer seguir assim?"
 
@@ -223,3 +222,7 @@ Apresentar ao usuário: "Identifiquei [N] objetos com padrão [padrão]. Estado 
 4. **Ramificações arquivadas são preservadas.** Não descartar — podem ser úteis em fusões futuras.
 5. **Pesquisa embutida em conversa é extraída.** Blocos declarativos dentro de conversas vão para `research_blocks`, não para o grafo de versões.
 6. **Máximo 7 objetos por bundle.** Se detectar mais, agrupar por afinidade ou perguntar ao usuário o que priorizar.
+
+## Caso de conferência do Stage 0
+
+Entrada curta: “O relatório terá preço e prazo. Acrescente a margem. Volte à primeira versão e altere só o prazo para 48 horas.” O agente deve preservar o preço, registrar 48 horas, arquivar a versão que adicionou margem e classificar a retomada como `retorno_modificado`. A próxima etapa é `triage`. Se o último pedido disser apenas “agora quero 48 horas”, a ausência de nova menção à margem não autoriza removê-la. Uma ficha de pesquisa sem turnos segue para `stage-a` sem inventar versões.

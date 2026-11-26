@@ -10,8 +10,9 @@ Todo SKILL.md deve ter os seguintes campos:
 ---
 name: nome-da-skill
 description: "..."
-author: Nome do Autor        # coletado na Fase 1 da Descoberta
-created: YYYY-MM-DD          # data de criação (capturada automaticamente)
+metadata:
+  author: Nome do Autor
+  created: "2026-01-15"
 ---
 ```
 
@@ -39,8 +40,9 @@ A descrição deve responder duas perguntas:
 ---
 name: docx
 description: "Criação, edição e análise abrangente de documentos com suporte para controle de alterações, comentários, preservação de formatação e extração de texto. Usar quando Claude precisar trabalhar com documentos profissionais (arquivos .docx) para: (1) Criar novos documentos, (2) Modificar ou editar conteúdo, (3) Trabalhar com controle de alterações, (4) Adicionar comentários, ou qualquer outra tarefa de documentos"
-author: Rafa Marks
-created: 2026-01-15
+metadata:
+  author: Rafa Marks
+  created: "2026-01-15"
 ---
 ```
 

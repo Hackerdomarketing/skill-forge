@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Forge Knowledge Accuracy — Compara output de skill contra afirmacoes validadas
+Forge Knowledge Accuracy — Mede cobertura lexical de afirmações com fonte e certeza qualificada
 
 Uso:
     forge_knowledge_accuracy.py --claims path/to/01-matriz-afirmacoes.csv --output path/to/output.txt --score-file knowledge_accuracy.json
@@ -9,8 +9,7 @@ Exemplos:
     forge_knowledge_accuracy.py --claims ./01-matriz-afirmacoes.csv --output ./skill-output.txt --score-file ./knowledge_accuracy.json
 
 Le o CSV de afirmacoes (claim_id, afirmacao, nivel_certeza, fonte),
-le o texto de output da skill, e verifica quais afirmacoes estao
-refletidas no output.
+le o texto de output da skill, e mede a presença das palavras; a verificação de sentido exige revisão.
 
 Saida: knowledge_accuracy.json com:
     {
@@ -26,7 +25,6 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import sys
 from pathlib import Path
 
 
@@ -42,11 +40,16 @@ def load_claims(claims_path: Path) -> list[dict]:
     """Le claims do CSV. Espera colunas: claim_id, afirmacao, [nivel_certeza], [fonte]."""
     claims = []
     try:
-        with open(claims_path, "r", encoding="utf-8") as f:
+        with open(claims_path, "r", encoding="utf-8-sig") as f:
             reader = csv.DictReader(f)
             for row in reader:
-                claim_id = row.get("claim_id", "").strip()
-                afirmacao = row.get("afirmacao", "").strip()
+                level = (row.get("nivel_certeza") or row.get("certeza") or row.get("certainty_level") or row.get("nivel") or "").casefold().replace("_"," ").replace("-"," ").strip()
+                if not (row.get("fonte") or row.get("fontes") or row.get("source") or "").strip():
+                    continue
+                if level not in {"verificada no escopo","absolute truth","verdade absoluta","strong probable","provável forte","provavel forte","fortemente provável","fortemente provavel"}:
+                    continue
+                claim_id = (row.get("claim_id") or row.get("id") or "").strip()
+                afirmacao = (row.get("afirmacao") or row.get("claim") or "").strip()
                 if claim_id and afirmacao:
                     claims.append({
                         "claim_id": claim_id,
@@ -58,7 +61,7 @@ def load_claims(claims_path: Path) -> list[dict]:
 
 
 def check_claim_in_output(claim_text: str, output_text: str) -> bool:
-    """Verifica se uma afirmacao esta refletida no output.
+    """Mede coincidência de palavras em uma afirmação.
 
     Usa busca por palavras-chave relevantes da afirmacao.
     Palavras com menos de 4 caracteres sao ignoradas para evitar falsos positivos.
@@ -81,7 +84,7 @@ def main() -> int:
     output_path = Path(args.output).resolve()
     score_path = Path(args.score_file).resolve()
 
-    print(f"Forge Knowledge Accuracy: verificando precisao do conhecimento")
+    print(f"Cobertura lexical de afirmações selecionadas. Sentido e contradições exigem revisão.")
     print(f"  Claims: {claims_path}")
     print(f"  Output: {output_path}")
 
@@ -130,6 +133,7 @@ def main() -> int:
 
     # Salvar resultado
     result = {
+        "metric": "lexical_coverage",
         "score": round(score, 4),
         "claims_total": len(claims),
         "claims_found": claims_found,

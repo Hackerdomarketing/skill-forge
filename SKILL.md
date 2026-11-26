@@ -2,25 +2,30 @@
 name: skill-forge
 description: "Sistema completo para criar, testar e otimizar skills do Claude Code com pipeline de rigor epistemico. Ativar quando o usuario quer: (1) criar uma nova skill do zero, (2) melhorar ou refatorar uma skill existente, (3) rodar evals e benchmarks para validar uma skill, (4) otimizar a description de ativacao, (5) comparar duas versoes de uma skill, (6) empacotar uma skill para distribuicao, (7) estudar um dominio antes de construir a skill, (8) extrair metodologia de um corpo de conhecimento, (9) validacao profunda com triagem de complexidade. Exemplos: crie uma skill para, melhore essa skill, teste essa skill, otimize o trigger, compare versoes, estude esse dominio, extraia a metodologia."
 license: MIT
+metadata:
+  author: Rafa Marks
+  created: "2026-03-08"
 ---
 
 ## Ativação Visual
 
-Execute antes de qualquer resposta:
+Execute quando disponível:
 ```bash
 python3 ~/.claude/skills/ascii-art-terminal/splash.py --skill "Skill Forge" --theme sunset 2>/dev/null || true
 ```
 
-## Verificacao de Instalacao (executar em silencio)
+## Ambiente
 
-Antes de usar esta skill, verifique se a instalacao esta completa:
-1. Verifique se o arquivo `~/.claude/skills/skill-forge/scripts/forge_init.py` existe
-2. Se EXISTIR: prossiga normalmente sem mencionar nada ao usuario
-3. Se NAO existir: a skill nao foi instalada corretamente. Avise o usuario:
-   "Esta skill ainda nao foi instalada completamente. Para funcionar direitinho, rode este comando no terminal:
-   git clone https://github.com/Hackerdomarketing/skill-forge.git ~/.claude/skills/skill-forge-tmp && cd ~/.claude/skills/skill-forge-tmp && chmod +x scripts/instalar-skills.sh && ./scripts/instalar-skills.sh && rm -rf ~/.claude/skills/skill-forge-tmp
-   Me diz quando fizer."
-   NAO prossiga ate o usuario confirmar que instalou.
+No Claude Code, rode os comandos a partir da pasta da Forge. O instalador verifica se o Python consegue carregar PyYAML e informa como preparar a dependência quando ela faltar.
+Se precisar preparar um ambiente manual, use Python 3.10 ou superior:
+
+```bash
+python3 -m venv ~/.claude/forge-python
+~/.claude/forge-python/bin/python -m pip install -r requirements.txt
+source ~/.claude/forge-python/bin/activate
+```
+
+Na conversa web, conduza a descoberta e a redação com os arquivos disponíveis. Registre quais testes dependem de um computador com Claude Code. Diferencie revisão manual, execução e avaliação medida.
 
 # Skill Forge v3
 
@@ -31,6 +36,13 @@ Combina design rigoroso com validacao empirica e pipeline de rigor epistemico.
 > Cada skill responde tres perguntas: quando ativar, o que executar, quais recursos usar.
 
 ---
+
+## Escolher a operação
+
+- **Criar.** Confirme finalidade, público, autor e um exemplo de resultado aprovado. Inicie em uma pasta de rascunhos fora das skills ativas.
+- **Ajustar ou melhorar.** Localize a pasta pedida e leia a versão atual. Guarde uma cópia fora das pastas ativas, reproduza o problema com um caso real e edite a mesma skill. Para um ajuste pequeno, limite a alteração ao trecho solicitado e suas dependências. Antes de substituir arquivos, confira se a versão aprovada mudou desde a cópia. Preserve alterações paralelas. Gere uma versão separada quando o usuário pedir comparação.
+- **Testar ou comparar.** Use o candidato e o conjunto de casos indicados. Registre as versões, as respostas individuais e a cobertura das notas conforme `references/avaliacao.md`. Mantenha resultados históricos obtidos sem isolamento identificados como inconclusivos.
+- **Empacotar.** Valide autoria, data, recursos e critérios de entrega, gere o arquivo e verifique a cópia extraída em outra pasta.
 
 ## Pipeline
 
@@ -54,7 +66,7 @@ TRIAGE GATE (fast / medium / deep)
 
 **Stage 0** é ativado quando o usuario fornece conversa bruta de LLM, pesquisa nao estruturada ou misto. Nao se aplica quando o usuario constrói skill do zero ou já tem Study Bundle.
 
-**Inicio Rapido:** Para criar uma skill simples (Fast Path) — pergunte o que a skill deve fazer, rode o Triage Gate, va direto para as 6 fases do Stage C. Para dominios complexos — o Triage Gate vai indicar Medium ou Deep automaticamente. Para instalar o Forge numa maquina nova — use `instalar-skills.sh` e depois `forge_deploy.py --setup`.
+**Inicio Rapido:** Para criar uma skill simples (Fast Path) — pergunte o que a skill deve fazer, rode o Triage Gate, va direto para as 6 fases do Stage C. Para dominios complexos — o Triage Gate vai indicar Medium ou Deep automaticamente. Para instalar o Forge numa maquina nova — use `instalar-skills.sh`; o cadastro de gatilhos é opcional.
 
 **Glossario:** Triage Gate = classificador de complexidade. Study Bundle = pacote de pesquisa do Stage A (7 niveis). Dissection Package = output do Stage B (5 arquivos + manifest). Fast/Medium/Deep = os tres caminhos do pipeline. Skill = arquivo SKILL.md + pastas scripts/, references/, assets/.
 
@@ -78,7 +90,7 @@ Porta de entrada opcional antes do Triage Gate. Agente: `agents/stage0-normalize
 |---|---|---|
 | **Pesquisa** | Pass-through — nao processa o grafo | Stage A diretamente |
 | **Conversa** | Constrói grafo de versoes → resolve estado canonico | Triage Gate |
-| **Misto** | Separa blocos → processa cada um → unifica | Triage Gate + Stage A |
+| **Misto** | Separa blocos → processa cada um → unifica | Triage Gate com pesquisa anexa; Stage A quando a rota incluir estudo |
 
 ### Os 7 padroes de iteracao que o Stage 0 reconhece
 
@@ -175,7 +187,7 @@ Protocolo completo: `references/protocolo-estudador.md`. Agente: `agents/triagis
 
 **Modo Abreviado (Medium):** Executar apenas niveis 1-3. Pular niveis 4-7.
 
-**Output:** Study Bundle em `workspace/stage-a-study/<data>/<tema>/` com `index.json` e 9 arquivos. Schemas: `references/formatos-intermediarios.md`
+**Output:** Study Bundle em `workspace/stage-a-study/<data>/<tema>/` com `index.json` e 3 arquivos no estudo abreviado ou 9 no completo. Schemas: `references/formatos-intermediarios.md`
 
 ---
 
@@ -210,15 +222,15 @@ Coletar exemplos concretos antes de construir:
 
 - **Nome do autor** — perguntar: "Qual nome ou apelido quer colocar como autor desta skill?" Guardar para o frontmatter.
 - Minimo 3 casos de uso reais e validados
-- Triggers de ativacao: quando exatamente essa skill deve ativar?
-- Outputs esperados: formato, estrutura e conteudo
-- Ferramentas necessarias: quais tools do Claude
-- Templates: formatos fixos de output
-- Erros comuns: armadilhas que o Claude deve evitar
-- Conhecimento de dominio: o que um especialista saberia que o Claude nao sabe
-- Edge cases: inputs invalidos, vazios, ambiguos
+- Em que situação alguém pediria esse trabalho? Qual resultado a pessoa precisa receber?
+- Que materiais e ferramentas o agente pode usar em cada etapa? Quais decisões cabem ao responsável?
+- Qual exemplo foi aprovado e por quê? Qual erro frequente obriga a refazer?
+- Como falar com o usuário? Incorpore o tom e o formato autorizados. Registre autoria do método e atribuição de fontes.
+- Para um processo recorrente, registre quem recebe a saída, quando ela precisa chegar e como o responsável verifica a qualidade. Inclua indicadores e rotinas que façam parte do pedido.
 
 **Enriquecimento Deep:** O `dissection-manifest.json` pre-popula a descoberta. A entrevista com o usuario vira CONFIRMACAO dos dados extraidos, nao coleta do zero. Usar `--from-dissection` no `forge_init.py`.
+
+Para transferir o método a outro agente, aplique o teste de entrega independente em `references/delegacao.md`.
 
 ### Fase 2: Analise de Recursos
 
@@ -233,7 +245,7 @@ Coletar exemplos concretos antes de construir:
 | Instrucoes de processo | `SKILL.md` corpo | Sempre — e o core |
 | Avisos e armadilhas | `SKILL.md` corpo | Erros que o Claude comete sem orientacao |
 
-**Enriquecimento Deep:** Os niveis de certeza do Study Bundle informam a Regra de Ouro. Claims `Strong Probable` ou acima = SEMPRE incluir na skill. Claims `Popular sem Validacao` = incluir como WARNING explicito. Claims `Indeterminado` = excluir ou marcar como julgamento do usuario.
+**Enriquecimento Deep:** Os niveis de certeza do Study Bundle informam a Regra de Ouro. Selecione afirmações pertinentes ao trabalho. Para `verificada_no_escopo` e `provavel_forte`, registre a fonte e o limite de aplicação. Trate práticas populares sem validação como hipóteses e marque lacunas indeterminadas. Um material do autor pode comprovar seu método e ainda exigir evidência independente para alegações sobre resultados.
 
 ### Fase 3: Arquitetura
 
@@ -256,35 +268,18 @@ As etapas sao sequenciais e obrigatorias?
 Inicializar com `forge_init.py`:
 
 ```bash
-python3 scripts/forge_init.py nome-da-skill                              # instala global (~/.claude/skills/)
-python3 scripts/forge_init.py nome --local                               # instala no projeto atual (.claude/skills/)
-python3 scripts/forge_init.py nome --path /caminho/custom                # caminho customizado
-python3 scripts/forge_init.py nome --pipeline-mode deep                  # com workspace de pipeline
-python3 scripts/forge_init.py nome --from-dissection manifest.json       # pre-populado via dissecacao
+python3 scripts/forge_init.py nome-da-skill --author "Nome do autor"
+python3 scripts/forge_init.py nome --path ~/rascunhos --author "Nome do autor"
+python3 scripts/forge_init.py nome --from-dissection dissection-manifest.json --author "Nome do autor"
 ```
 
-**Default:** Sem `--path` ou `--local`, instala em `~/.claude/skills/` (global). Skills globais sao auto-descobertas pelo Claude Code em qualquer projeto, sem necessidade de referencia em CLAUDE.md. Usar `--local` apenas quando a skill for especifica de um unico projeto.
-
-**Caminhos por OS:** macOS/Linux: `~/.claude/skills/`. Windows: `%USERPROFILE%\.claude\skills\`.
-
-Escrever SKILL.md: frontmatter (name + description ate 1024 chars + author + created) + corpo (max 500 linhas).
-Campos obrigatorios no frontmatter: `author` (nome coletado na Fase 1) e `created` (data atual em formato YYYY-MM-DD, capturada automaticamente no momento de escrita).
-Usar voz imperativa. Consultar `references/frontmatter-exemplos.md`.
-
-**Ativacao Visual obrigatoria:** Toda SKILL.md deve ter a secao `## Ativacao Visual` logo apos o frontmatter (antes do `# Titulo`). O `forge_init.py` ja inclui essa secao automaticamente no scaffold. Ao editar skills existentes que nao tenham a secao, adicioná-la. Tema padrao: `cosmos`. Trocar pelo tema mais adequado ao tipo de skill (ver `ascii-art-terminal` SKILL.md para mapa de temas).
+Em uma skill com estudo e dissecação, confirme que o manifesto é válido e que os documentos referenciados existem antes de criar o rascunho. O destino padrão é `~/.claude/forge-drafts/`. Use `--local` somente quando o usuário escolher trabalhar diretamente na pasta de skills do projeto. Finalize a descrição, preencha o corpo, registre o autor e a data em `metadata`, e atualize a lista de recursos com `forge_inventory.py`. A abertura visual é opcional e o tema pode ser adaptado ao domínio. Consulte `references/frontmatter-exemplos.md`.
 
 **Enriquecimento Deep:** O corpo da skill e escrito a partir de: `01-process-map.md` (esqueleto do workflow), `02-operational-principles.md` (principios), antipadroes do manifest (secao "Nao Faca"). Claims com `claude_knows: false` do manifest DEVEM estar no SKILL.md.
 
 ### Fase 5: Avaliacao & Benchmark
 
-1. Criar 2-3 prompts realistas em `evals/evals.json`
-2. Rodar evals A/B: `forge_eval.py --skill-path X --evals Y`
-3. Avaliar com agentes: Avaliador, Comparador, Analisador
-4. Agregar benchmark: `forge_benchmark.py --workspace X --iteration N`
-5. Gerar visualizador: `forge_report.py --workspace X --iteration N`
-6. Otimizar description (opcional): `forge_optimize.py --skill-path X --iterations 5`
-
-**Enriquecimento Deep:** Assertions do `evals.json` sao semeadas por `05-validation-tests.md` do Dissection Package. Adicionar metrica `knowledge_accuracy` (ver secao abaixo). Rodar: `forge_knowledge_accuracy.py --claims path/claims.csv --output path/output.txt --score-file knowledge_accuracy.json`
+Colete casos representativos como em `evals/evals.json`. Inclua um caso difícil e um pedido que deveria ficar fora da skill. Execute a comparação isolada conforme `references/avaliacao.md`. Confira se a skill certa foi carregada, examine as respostas e compare-as com o exemplo aprovado. Registre evidência por critério. Quando faltar nota, informe o número de casos pendentes. Na prestação de contas, identifique quem avalia e quais evidências essa pessoa ou agente recebe. O Avaliador (`agents/avaliador.md`) recebe o pedido, a resposta preservada de cada execução, os critérios e o resultado esperado. Ele registra em `grading.json` um trecho de evidência por critério. Antes disso, relate “executado, aguardando avaliação”. Para estimar cobertura de termos em estudos, consulte a seção abaixo.
 
 ### Fase 6: Iteracao
 
@@ -310,17 +305,17 @@ Quando o dominio e simples e bem documentado, pular Stages A e B. Executar diret
 
 ## Deploy em Projetos
 
-Apos criar/atualizar o Skill Forge, propagar para projetos que o usam:
+Use a integração em projetos que precisem de instruções próprias. Comece simulando a alteração.
 
 ```bash
-# Deploy em um projeto especifico
-python3 scripts/forge_deploy.py --project /caminho/projeto --git-push
+# Conferir o que será alterado em um projeto
+python3 scripts/forge_deploy.py --project /caminho/projeto --dry-run
 
 # Re-deploy em todos os projetos registrados
-python3 scripts/forge_deploy.py --all --git-push
+python3 scripts/forge_deploy.py --all --confirm-all --git-push
 
-# Simular antes de executar
-python3 scripts/forge_deploy.py --project /caminho/projeto --dry-run
+# Aplicar localmente após a conferência
+python3 scripts/forge_deploy.py --project /caminho/projeto
 
 # Listar projetos registrados
 python3 scripts/forge_deploy.py --list
@@ -329,39 +324,19 @@ python3 scripts/forge_deploy.py --list
 python3 scripts/forge_deploy.py --setup
 ```
 
-O deploy automatiza: (1) injecao da secao SKILL FORGE no CLAUDE.md do projeto, (2) adicao de `skills: [skill-forge]` nos agentes construtores, (3) git commit + push. Registro em `workspace/deploy-registry.json`.
+A instalação global já permite descobrir a skill. Use a distribuição por projeto apenas quando o projeto precisar de instruções próprias. A descoberta depende do pedido e da descrição. O cadastro de gatilhos globais é opcional.
 
-O `--setup` injeta os triggers de ativacao (frases como "crie uma skill", "extraia metodo", "transforme em processo") no `~/.claude/CLAUDE.md` global, garantindo ativacao automatica com 100% de certeza. Deve ser rodado uma vez apos instalar o Skill Forge.
+## Cobertura de termos
 
----
-
-## Metrica: knowledge_accuracy
-
-Compara o output da skill contra claims validados do Study Bundle (Stage A).
-
-**Calculo:**
-```
-knowledge_accuracy = claims_corretos_no_output / claims_validados_no_bundle
-```
-
-**Niveis:**
-- >= 0.90: Excelente — skill reproduz conhecimento validado com fidelidade
-- 0.70-0.89: Aceitavel — revisar claims nao cobertos
-- < 0.70: Insuficiente — requer re-estudo ou reescrita
-
-Executar: `forge_knowledge_accuracy.py --skill-path X --study-bundle Y`
-
-Aplicavel apenas em Medium e Deep paths (Fast Path nao tem Study Bundle).
-
----
+`forge_knowledge_accuracy.py --claims matriz.csv --output resposta.txt --score-file cobertura.json` procura termos das afirmações elegíveis. Para julgar fidelidade, compare a frase completa, inclusive condições e negações, com a fonte validada. Consulte `references/avaliacao.md`.
 
 ## Adaptacao por Ambiente
 
 | Ambiente | Subagentes | Evals A/B | Visualizador | Otimizacao |
 |----------|-----------|-----------|-------------|------------|
-| Claude Code (CLI) | Paralelos | Completo | HTML no browser | Via `claude -p` |
+| Claude Code (CLI) | Paralelos | Completo | HTML local | Via `claude -p` |
 | Claude.ai (Web) | Nao | Sequencial, sem baseline | Inline no chat | Manual |
-| Cowork (Headless) | Sim | Completo | `--static` HTML | Via subprocess |
+| Cowork (Headless) | Sim | Completo | arquivo HTML | Via subprocess |
 
 ---
 
@@ -377,7 +352,7 @@ Aplicavel apenas em Medium e Deep paths (Fast Path nao tem Study Bundle).
 | Sobreajustar para testes | Skill falha com prompts reais | Generalizar a partir de padroes |
 | SKILL.md > 500 linhas | Consome contexto excessivo | Mover detalhes para references/ |
 | Pular a Fase 5 | "Funciona" nao e evidencia | Rodar evals A/B para validar |
-| Tratar opiniao como fato | Skill propaga erros | Classificar certeza por nivel (Ouro/Prata/Bronze) |
+| Tratar opiniao como fato | Skill propaga erros | Registrar qualidade da fonte e certeza da afirmação separadamente |
 | Resumir em vez de extrair | Conhecimento nao-acionavel | Extrair metodologia replicavel com steps concretos |
 
 ---
@@ -386,21 +361,22 @@ Aplicavel apenas em Medium e Deep paths (Fast Path nao tem Study Bundle).
 
 | Script | Proposito | Uso |
 |---|---|---|
+| `forge_inventory.py` | Atualizar recursos relativos | `forge_inventory.py caminho-da-skill` |
 | `forge_init.py` | Scaffolding de nova skill | `forge_init.py nome [--path destino] [--local] [--pipeline-mode X] [--from-dissection Y]` |
 | `forge_validate.py` | Validacao estrutural + pipeline | `forge_validate.py caminho --verbose` |
 | `forge_analyze.py` | Analise de skill existente | `forge_analyze.py caminho` |
 | `forge_eval.py` | Executar evals A/B | `forge_eval.py --skill-path X --evals Y` |
 | `forge_benchmark.py` | Agregar benchmarks + pipeline metadata | `forge_benchmark.py --workspace X --iteration N` |
 | `forge_optimize.py` | Otimizar description | `forge_optimize.py --skill-path X --iterations 5` |
-| `forge_report.py` | Gerar visualizador HTML | `forge_report.py --workspace X --iteration N` |
+| `forge_report.py` | Gerar visualizador HTML | `forge_report.py --workspace X --iteration N [--previous-workspace Y]` |
 | `forge_package.py` | Empacotar .skill | `forge_package.py caminho --output dist/` |
-| `forge_deploy.py` | Deploy em projetos | `forge_deploy.py --project X [--git-push] [--dry-run] [--all] [--list]` |
+| `forge_deploy.py` | Distribuição opcional | `forge_deploy.py --project X --dry-run` ou `forge_deploy.py --all --confirm-all` |
 | `forge_triage.py` | Triage Gate scorer | `forge_triage.py --topic X --signals Y --output Z` |
-| `forge_pipeline.py` | Criar scaffolds do pipeline (estudo/dissecção são executados pelo agente LLM) | `forge_pipeline.py --topic X --workspace path/ [--path fast\|medium\|deep]` |
+| `forge_pipeline.py` | Criar scaffolds do pipeline (estudo/dissecção são executados pelo agente LLM) | `forge_pipeline.py --topic X --workspace path/ [--path fast\|medium\|deep ou --signals sinais]` |
 | `forge_knowledge_accuracy.py` | Comparar output vs claims validados (heurística por palavras-chave) | `forge_knowledge_accuracy.py --claims path/claims.csv --output path/output.txt --score-file knowledge_accuracy.json` |
-| `estudador_save_bundle.py` | Salvar Study Bundle no workspace | `estudador_save_bundle.py --tema X --output Y` |
+| `estudador_save_bundle.py` | Salvar Study Bundle no workspace | `estudador_save_bundle.py --tema X --output Y --pipeline-mode full` |
 | `estudador_normalize_sources.py` | Normalizar fontes para formato padrao | `estudador_normalize_sources.py --input X --output Y` |
-| `dissector_extract.py` | Extracao auxiliar de dissecacao (nao e o executor do Stage B — o Stage B e executado pelo agente LLM usando `agents/dissector.md`) | `dissector_extract.py --bundle X --output Y` |
+| `dissector_extract.py` | Extracao auxiliar de dissecacao (nao e o executor do Stage B — o Stage B e executado pelo agente LLM usando `agents/dissector.md`) | `dissector_extract.py --study-bundle X --output Y` |
 | `dissector_validate.py` | Validar Dissection Package | `dissector_validate.py --manifest X --verbose` |
 
 ## Referencia de Agentes

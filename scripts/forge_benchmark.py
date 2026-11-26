@@ -23,9 +23,47 @@ Métricas calculadas:
 import argparse
 import json
 import math
+from forge_grading import natural_key, normalize_grade, read_json
 import sys
 from pathlib import Path
 from typing import Optional
+
+
+def pipeline_artifacts(workspace):
+    """Resolve the run selected by pipeline-summary; avoid mixing unrelated studies."""
+    from forge_common import slugify
+    summary = read_json(workspace/"pipeline-summary.json",{}) or {}
+    stages = summary.get("stages",{}) if isinstance(summary,dict) else {}
+    data = {}
+    selected_triage = stages.get("triage")
+    if isinstance(selected_triage, str):
+        triage = read_json(workspace / selected_triage)
+    else:
+        triage = read_json(workspace / "triage.json") or selected_triage
+    if isinstance(triage,dict):
+        data["triage"] = triage
+    slug = summary.get("slug") or slugify(str(summary.get("topic") or (triage or {}).get("topic") or workspace.name))
+
+    def stage_file(stage, folder, name):
+        selected = stages.get(stage)
+        if stage in stages and selected is None:
+            return None
+        if isinstance(selected,str):
+            path = workspace / selected
+            return path if path.is_file() else path/name
+        candidates = [path for path in (workspace/folder).rglob(name) if path.parent.name == slug]
+        return candidates[0] if len(candidates) == 1 else None
+
+    for key, stage, folder, name in (("studies","study","stage-a-study","index.json"),
+                                      ("dissection","dissection","stage-b-dissection","dissection-manifest.json")):
+        path = stage_file(stage,folder,name)
+        record = read_json(path) if path else None
+        if isinstance(record,dict):
+            data[key] = [record] if key == "studies" else record
+    coverage = read_json(workspace/"knowledge_accuracy.json")
+    if isinstance(coverage,dict):
+        data["knowledge_accuracy"] = coverage
+    return data
 
 
 class AgregadorDeBenchmark:
@@ -50,7 +88,7 @@ class AgregadorDeBenchmark:
         Usa desvio padrão amostral (n-1) quando há mais de um valor.
         """
         if not valores:
-            return {"mean": 0.0, "stddev": 0.0, "count": 0}
+            return {"mean": None, "stddev": None, "count": 0}
 
         n = len(valores)
         media = sum(valores) / n
@@ -76,7 +114,7 @@ class AgregadorDeBenchmark:
             return None
 
         try:
-            return json.loads(grading_path.read_text(encoding="utf-8"))
+            return normalize_grade(json.loads(grading_path.read_text(encoding="utf-8-sig")))
         except json.JSONDecodeError:
             print(f"  ⚠️  Erro ao ler: {grading_path}")
             return None
@@ -109,11 +147,11 @@ class AgregadorDeBenchmark:
         # Iterar sobre diretórios de eval ordenados
         eval_dirs = sorted(
             [d for d in self.dir_iteracao.iterdir()
-             if d.is_dir() and d.name.startswith("eval-")]
+             if d.is_dir() and d.name.startswith("eval-")], key=lambda d: natural_key(d.name)
         )
 
         for eval_dir in eval_dirs:
-            eval_id = eval_dir.name.replace("eval-", "")
+            eval_id = eval_dir.name.removeprefix("eval-")
 
             # Carregar grading e timing
             grading = self._carregar_grading(eval_dir, config)
@@ -121,8 +159,12 @@ class AgregadorDeBenchmark:
 
             detalhe = {"eval_id": eval_id}
 
+            if (eval_dir/"review-error.txt").exists():
+                detalhes_por_eval[eval_id] = {**detalhe,"excluded":"Falha da comparação"}
+                continue
+
             # Processar dados de grading
-            if grading is not None:
+            if grading is not None and not (timing and timing.get("exit_code")):
                 passou = grading.get("passed", False)
                 passes.append(1.0 if passou else 0.0)
                 detalhe["passed"] = passou
@@ -135,12 +177,11 @@ class AgregadorDeBenchmark:
 
             # Processar dados de timing
             if timing is not None:
-                duracao = timing.get("duration_ms", 0)
-                total_tokens = timing.get("total_tokens", 0)
-                duracoes.append(float(duracao))
-                tokens.append(float(total_tokens))
-                detalhe["duration_ms"] = duracao
-                detalhe["total_tokens"] = total_tokens
+                for key, values in (("duration_ms",duracoes),("total_tokens",tokens)):
+                    value = timing.get(key)
+                    if isinstance(value,(int,float)) and value >= 0 and not timing.get("exit_code"):
+                        values.append(value)
+                        detalhe[key] = value
 
             detalhes_por_eval[eval_id] = detalhe
 
@@ -162,173 +203,48 @@ class AgregadorDeBenchmark:
         Returns:
             Dictionary with pipeline metadata, or empty dict if no artifacts found
         """
+        data = pipeline_artifacts(self.workspace)
         metadata = {}
-
-        # Check for triage.json
-        triage_path = self.workspace / "triage.json"
-        if triage_path.exists():
-            try:
-                triage = json.loads(triage_path.read_text(encoding="utf-8"))
-                metadata["path_taken"] = triage.get("path", triage.get("route", "unknown"))
-                print(f"   📋 Pipeline: triage.json encontrado (path={metadata['path_taken']})")
-            except json.JSONDecodeError:
-                print(f"  ⚠️  Erro ao ler triage.json")
-
-        # Check for study bundle index.json
-        study_dir = self.workspace / "stage-a-study"
-        if study_dir.exists():
-            # Search for index.json in subdirectories
-            index_files = list(study_dir.rglob("index.json"))
-            if index_files:
-                try:
-                    index_data = json.loads(index_files[0].read_text(encoding="utf-8"))
-                    certeza = index_data.get("certeza_resumo", {})
-                    metadata["study_certainty_profile"] = certeza
-                    print(f"   📋 Pipeline: study bundle index.json encontrado")
-                except json.JSONDecodeError:
-                    print(f"  ⚠️  Erro ao ler study bundle index.json")
-
-        # Check for dissection-manifest.json
-        dissection_dir = self.workspace / "stage-b-dissection"
-        if dissection_dir.exists():
-            manifest_path = dissection_dir / "dissection-manifest.json"
-            if manifest_path.exists():
-                try:
-                    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-                    certainty = manifest.get("certainty_profile", {})
-                    total_claims = sum(certainty.values()) if certainty else 0
-                    covered = total_claims - certainty.get("undetermined", 0) if total_claims > 0 else 0
-                    coverage = covered / total_claims if total_claims > 0 else 0.0
-                    metadata["dissection_coverage"] = round(coverage, 4)
-                    print(f"   📋 Pipeline: dissection-manifest.json encontrado (coverage={coverage:.2%})")
-                except json.JSONDecodeError:
-                    print(f"  ⚠️  Erro ao ler dissection-manifest.json")
-
-        # Check for knowledge_accuracy.json
-        accuracy_path = self.workspace / "knowledge_accuracy.json"
-        if accuracy_path.exists():
-            try:
-                accuracy_data = json.loads(accuracy_path.read_text(encoding="utf-8"))
-                metadata["knowledge_accuracy_score"] = accuracy_data.get("score", 0.0)
-                print(f"   📋 Pipeline: knowledge_accuracy.json encontrado")
-            except json.JSONDecodeError:
-                print(f"  ⚠️  Erro ao ler knowledge_accuracy.json")
-
-        # Fill defaults for missing fields when at least one artifact was found
-        if metadata:
-            metadata.setdefault("path_taken", "unknown")
-            metadata.setdefault("study_certainty_profile", {})
-            metadata.setdefault("dissection_coverage", 0.0)
-            metadata.setdefault("knowledge_accuracy_score", 0.0)
-
+        if data.get("triage"):
+            record = data["triage"]
+            metadata["path_taken"] = record.get("path_taken",record.get("path",record.get("route")))
+        if data.get("knowledge_accuracy"):
+            metadata["lexical_coverage"] = data["knowledge_accuracy"].get("score")
+        if data.get("studies"):
+            metadata["studies"] = data["studies"]
+        if data.get("dissection"):
+            profile = data["dissection"].get("certainty_profile",{})
+            counts = {k:v for k,v in profile.items() if type(v) is int and v >= 0}
+            metadata["certainty_counts"] = counts
         return metadata
 
-    def _calcular_delta(self, with_skill: dict, without_skill: dict) -> dict:
-        """
-        Calcula diferença (melhoria) entre with_skill e without_skill.
-
-        Para pass_rate e scores, positivo indica melhoria.
-        Para timing e tokens, negativo indica melhoria (menor é melhor).
-        """
+    def _calcular_delta(self, with_skill, without_skill):
         delta = {}
-
-        for metrica in ["pass_rate", "timing_ms", "tokens", "scores"]:
-            ws_mean = with_skill.get(metrica, {}).get("mean", 0.0)
-            wo_mean = without_skill.get(metrica, {}).get("mean", 0.0)
-
-            diferenca = ws_mean - wo_mean
-            melhoria_pct = ((diferenca / wo_mean) * 100) if wo_mean > 0 else 0.0
-
-            delta[metrica] = {
-                "absolute": round(diferenca, 4),
-                "percentage": round(melhoria_pct, 2),
-                "with_skill_mean": round(ws_mean, 4),
-                "without_skill_mean": round(wo_mean, 4),
-            }
-
+        for metric, key in (("pass_rate","passed"),("scores","score"),("timing_ms","duration_ms"),("tokens","total_tokens")):
+            pairs = []
+            for ident, arm in with_skill["per_eval"].items():
+                other = without_skill["per_eval"].get(ident,{})
+                if key in arm and key in other:
+                    pairs.append((arm[key],other[key]))
+            diff = sum(a-b for a,b in pairs)/len(pairs) if pairs else None
+            base = sum(b for _,b in pairs)/len(pairs) if pairs else None
+            delta[metric] = {"absolute":diff,"percentage":100*diff/base if base else None,"pairs":len(pairs)}
         return delta
 
-    def _gerar_markdown(self, benchmark: dict) -> str:
-        """Gera tabela resumo em formato Markdown legível."""
-        linhas = [
-            f"# 📊 Benchmark — Iteração {self.iteration}",
-            "",
-            f"**Workspace:** `{self.workspace}`",
-            "",
-            "## Resumo Comparativo",
-            "",
-            "| Métrica | with_skill | without_skill | Delta |",
-            "|---------|-----------|---------------|-------|",
-        ]
-
-        ws = benchmark.get("with_skill", {})
-        wo = benchmark.get("without_skill", {})
-        delta = benchmark.get("delta", {})
-
-        # Pass Rate
-        ws_pr = ws.get("pass_rate", {})
-        wo_pr = wo.get("pass_rate", {})
-        d_pr = delta.get("pass_rate", {})
-        linhas.append(
-            f"| Pass Rate | {ws_pr.get('mean', 0):.2%} ± {ws_pr.get('stddev', 0):.2%} "
-            f"| {wo_pr.get('mean', 0):.2%} ± {wo_pr.get('stddev', 0):.2%} "
-            f"| {d_pr.get('absolute', 0):+.2%} ({d_pr.get('percentage', 0):+.1f}%) |"
-        )
-
-        # Scores
-        ws_sc = ws.get("scores", {})
-        wo_sc = wo.get("scores", {})
-        d_sc = delta.get("scores", {})
-        linhas.append(
-            f"| Score | {ws_sc.get('mean', 0):.2f} ± {ws_sc.get('stddev', 0):.2f} "
-            f"| {wo_sc.get('mean', 0):.2f} ± {wo_sc.get('stddev', 0):.2f} "
-            f"| {d_sc.get('absolute', 0):+.2f} ({d_sc.get('percentage', 0):+.1f}%) |"
-        )
-
-        # Timing
-        ws_tm = ws.get("timing_ms", {})
-        wo_tm = wo.get("timing_ms", {})
-        d_tm = delta.get("timing_ms", {})
-        linhas.append(
-            f"| Timing (ms) | {ws_tm.get('mean', 0):.0f} ± {ws_tm.get('stddev', 0):.0f} "
-            f"| {wo_tm.get('mean', 0):.0f} ± {wo_tm.get('stddev', 0):.0f} "
-            f"| {d_tm.get('absolute', 0):+.0f} ({d_tm.get('percentage', 0):+.1f}%) |"
-        )
-
-        # Tokens
-        ws_tk = ws.get("tokens", {})
-        wo_tk = wo.get("tokens", {})
-        d_tk = delta.get("tokens", {})
-        linhas.append(
-            f"| Tokens | {ws_tk.get('mean', 0):.0f} ± {ws_tk.get('stddev', 0):.0f} "
-            f"| {wo_tk.get('mean', 0):.0f} ± {wo_tk.get('stddev', 0):.0f} "
-            f"| {d_tk.get('absolute', 0):+.0f} ({d_tk.get('percentage', 0):+.1f}%) |"
-        )
-
-        # Detalhes por eval
-        linhas.extend(["", "## Detalhes por Eval", ""])
-
-        ws_per_eval = ws.get("per_eval", {})
-        wo_per_eval = wo.get("per_eval", {})
-        all_eval_ids = sorted(set(list(ws_per_eval.keys()) + list(wo_per_eval.keys())))
-
-        if all_eval_ids:
-            linhas.append("| Eval | Config | Passou | Score | Duração (ms) | Tokens |")
-            linhas.append("|------|--------|--------|-------|-------------|--------|")
-
-            for eval_id in all_eval_ids:
-                for config, dados_config in [("with_skill", ws_per_eval), ("without_skill", wo_per_eval)]:
-                    d = dados_config.get(eval_id, {})
-                    passou = "✅" if d.get("passed", False) else "❌"
-                    score = f"{d.get('score', 0):.2f}" if "score" in d else "-"
-                    duracao = d.get("duration_ms", "-")
-                    tkns = d.get("total_tokens", "-")
-                    linhas.append(
-                        f"| {eval_id} | {config} | {passou} | {score} | {duracao} | {tkns} |"
-                    )
-
-        linhas.append("")
-        return "\n".join(linhas)
+    def _gerar_markdown(self, benchmark):
+        lines = ["# Comparação da rodada", "", "Médias descritivas. Amostras pequenas exigem mais casos para generalizar.",
+                 "", "| Medida | Com skill | Controle | Diferença pareada |", "|---|---|---|---|"]
+        for key in ("pass_rate","scores","timing_ms","tokens"):
+            vals = []
+            for arm in ("with_skill","without_skill"):
+                stat = benchmark[arm][key]
+                val = stat["mean"]
+                vals.append("sem nota" if val is None else f"{val:.3f} (n={stat['count']})")
+            delta = benchmark["delta"][key]
+            diff = delta["absolute"]
+            vals.append("sem pares" if diff is None else f"{diff:+.3f} (n={delta['pairs']})")
+            lines.append("| " + " | ".join([key,*vals]) + " |")
+        return "\n".join(lines)+"\n"
 
     def executar(self) -> dict:
         """
@@ -409,15 +325,7 @@ class AgregadorDeBenchmark:
 
         # Exibir resumo no console
         print(f"\n🏁 Benchmark concluído!")
-        pr_ws = dados_with["pass_rate"]["mean"]
-        pr_wo = dados_without["pass_rate"]["mean"]
-        print(f"   📈 Pass Rate: with_skill={pr_ws:.2%} | without_skill={pr_wo:.2%}")
-        print(f"   ⏱️  Timing: with_skill={dados_with['timing_ms']['mean']:.0f}ms "
-              f"| without_skill={dados_without['timing_ms']['mean']:.0f}ms")
-        d_pr = delta["pass_rate"]["absolute"]
-        sinal = "+" if d_pr >= 0 else ""
-        print(f"   🔄 Delta pass_rate: {sinal}{d_pr:.2%}")
-
+        print(markdown)
         return benchmark
 
 

@@ -32,6 +32,8 @@ Usar este checklist antes de empacotar e distribuir uma habilidade. Cada item de
 ### Campos Obrigatórios
 - [ ] `name` está presente
 - [ ] `name` é string em kebab-case
+- [ ] O autor confirmou o nome em `metadata.author` e a data está em `metadata.created`.
+- [ ] O agente conferiu a entrega contra o exemplo aprovado e registrou a evidência para cada critério.
 - [ ] `description` está presente
 - [ ] `description` é string
 - [ ] `description` tem menos de 1024 caracteres

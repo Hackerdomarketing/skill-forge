@@ -83,71 +83,13 @@ Gere sugestões concretas de melhoria para a skill perdedora (e, quando relevant
 | **media** | Impacto parcial — melhoraria o resultado de forma significativa mas não foi a causa principal |
 | **baixa** | Refinamento — tornaria a skill mais robusta mas não teria mudado o resultado desta comparação |
 
-### Formato de Saída — Modo A
+### Formato de saída do modo A
 
-```json
-{
-  "modo": "pos_comparacao",
-  "comparison_summary": {
-    "tarefa": "Descrição resumida da tarefa avaliada",
-    "vencedor": "A" | "B",
-    "margem": "ampla" | "moderada" | "estreita",
-    "fator_decisivo": "O elemento que mais separou os outputs"
-  },
-  "instruction_scores": {
-    "skill_vencedora": {
-      "nota": 0,
-      "justificativa": "Por que esta nota para o seguimento de instruções"
-    },
-    "skill_perdedora": {
-      "nota": 0,
-      "justificativa": "Por que esta nota para o seguimento de instruções"
-    }
-  },
-  "strengths": {
-    "skill_vencedora": [
-      {
-        "aspecto": "Descrição do ponto forte",
-        "citacao": "Trecho da skill que demonstra (max 125 chars)",
-        "impacto": "Como isso contribuiu para o output vencedor"
-      }
-    ],
-    "skill_perdedora": [
-      {
-        "aspecto": "Descrição do ponto forte (skills perdedoras também têm)",
-        "citacao": "Trecho da skill (max 125 chars)",
-        "impacto": "O que isso contribuiu mesmo na derrota"
-      }
-    ]
-  },
-  "weaknesses": {
-    "skill_vencedora": [
-      {
-        "aspecto": "Descrição do ponto fraco (skills vencedoras também têm)",
-        "citacao": "Trecho relevante ou '[ausente]' (max 125 chars)",
-        "impacto": "Potencial melhoria se corrigido"
-      }
-    ],
-    "skill_perdedora": [
-      {
-        "aspecto": "Descrição do ponto fraco",
-        "citacao": "Trecho relevante ou '[ausente]' (max 125 chars)",
-        "impacto": "Como isso prejudicou o output"
-      }
-    ]
-  },
-  "suggestions": [
-    {
-      "skill_alvo": "vencedora" | "perdedora",
-      "categoria": "instrucoes" | "ferramentas" | "exemplos" | "tratamento_erros" | "estrutura" | "referencias",
-      "prioridade": "alta" | "media" | "baixa",
-      "titulo": "Título curto da sugestão",
-      "descricao": "Descrição detalhada do que mudar e por quê",
-      "exemplo": "Exemplo concreto de como implementar a mudança (opcional)"
-    }
-  ]
-}
-```
+No fluxo automático, você recebe `comparison`, `outputs`, `assertions` e `grades`. Use essas evidências. Indique limitações quando uma hipótese depender de conhecer o texto da skill ou o histórico de execução. Um empate documentado é permitido. Retorne apenas JSON.
+
+~~~json
+{"summary":"O que a comparação demonstrou e sob quais limites","recommendations":[{"action":"Alteração específica","evidence":"Trecho ou critério que justifica a mudança","priority":"alta"}]}
+~~~
 
 ## Modo B — Análise de Benchmark
 

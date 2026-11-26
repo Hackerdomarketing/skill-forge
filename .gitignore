@@ -23,3 +23,8 @@ node_modules/
 
 # Workspace de execução (outputs de experimentos do usuário)
 workspace/
+
+.playwright-mcp/
+.claude/
+.venv/
+dist/

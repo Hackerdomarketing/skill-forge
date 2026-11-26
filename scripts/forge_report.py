@@ -18,6 +18,8 @@ Gera:
       - Botão para baixar feedback em JSON
 """
 
+from forge_benchmark import pipeline_artifacts
+from forge_grading import normalize_grade,read_json,natural_key
 import argparse
 import json
 import html
@@ -52,7 +54,7 @@ class GeradorDeRelatorio:
 
     def _carregar_dados_eval(self, eval_dir: Path) -> dict:
         """Carrega todos os dados de um diretório de eval."""
-        eval_id = eval_dir.name.replace("eval-", "")
+        eval_id = eval_dir.name.removeprefix("eval-")
         dados = {"eval_id": eval_id, "configs": {}}
 
         for config in ["with_skill", "without_skill"]:
@@ -79,7 +81,7 @@ class GeradorDeRelatorio:
             grading_path = config_dir / "grading.json"
             if grading_path.exists():
                 try:
-                    config_dados["grading"] = json.loads(grading_path.read_text(encoding="utf-8"))
+                    config_dados["grading"] = normalize_grade(read_json(grading_path)) or {}
                 except json.JSONDecodeError:
                     config_dados["grading"] = {}
 
@@ -109,7 +111,7 @@ class GeradorDeRelatorio:
         # Carregar dados de cada eval
         eval_dirs = sorted(
             [d for d in self.dir_iteracao.iterdir()
-             if d.is_dir() and d.name.startswith("eval-")]
+             if d.is_dir() and d.name.startswith("eval-")], key=lambda d:natural_key(d.name)
         )
 
         if not eval_dirs:
@@ -144,47 +146,7 @@ class GeradorDeRelatorio:
 
     def _carregar_dados_pipeline(self):
         """Carrega dados de pipeline: triage, study, dissection, knowledge_accuracy."""
-        pipeline = {}
-
-        # triage.json — pode estar na raiz do workspace
-        triage_path = self.workspace / "triage.json"
-        if triage_path.exists():
-            try:
-                pipeline["triage"] = json.loads(triage_path.read_text(encoding="utf-8"))
-            except json.JSONDecodeError:
-                pass
-
-        # Study bundle — workspace/stage-a-study/*/index.json
-        study_dir = self.workspace / "stage-a-study"
-        if study_dir.exists() and study_dir.is_dir():
-            study_indices = sorted(study_dir.glob("*/index.json"))
-            if study_indices:
-                studies = []
-                for idx_path in study_indices:
-                    try:
-                        studies.append(json.loads(idx_path.read_text(encoding="utf-8")))
-                    except json.JSONDecodeError:
-                        pass
-                if studies:
-                    pipeline["studies"] = studies
-
-        # Dissection manifest
-        dissection_path = self.workspace / "stage-b-dissection" / "dissection-manifest.json"
-        if dissection_path.exists():
-            try:
-                pipeline["dissection"] = json.loads(dissection_path.read_text(encoding="utf-8"))
-            except json.JSONDecodeError:
-                pass
-
-        # Knowledge accuracy
-        ka_path = self.workspace / "knowledge_accuracy.json"
-        if ka_path.exists():
-            try:
-                pipeline["knowledge_accuracy"] = json.loads(ka_path.read_text(encoding="utf-8"))
-            except json.JSONDecodeError:
-                pass
-
-        self.pipeline_data = pipeline
+        self.pipeline_data = pipeline_artifacts(self.workspace)
 
     def _has_pipeline_data(self) -> bool:
         """Verifica se existem dados de pipeline para exibir."""
@@ -200,7 +162,7 @@ class GeradorDeRelatorio:
         # --- Triage ---
         triage = self.pipeline_data.get("triage")
         if triage:
-            path_used = triage.get("path", triage.get("pipeline", "desconhecido"))
+            path_used = triage.get("route",triage.get("path",triage.get("pipeline","desconhecido")))
             partes.append(f"""
             <h2>&#x1F6A6; Triage — Pipeline Path</h2>
             <table>
@@ -211,7 +173,7 @@ class GeradorDeRelatorio:
 
             # Sinais e scores do triage
             signals = triage.get("signals", triage.get("scores", {}))
-            if signals:
+            if isinstance(signals,dict) and signals:
                 signal_rows = ""
                 for key, val in signals.items():
                     if isinstance(val, float):
@@ -251,7 +213,7 @@ class GeradorDeRelatorio:
         if studies:
             partes.append("<h2>&#x1F4DA; Study Bundle Summary</h2>")
             for i, study in enumerate(studies):
-                study_name = study.get("name", study.get("domain", f"Study {i+1}"))
+                study_name = study.get("topic",study.get("tema",study.get("name", f"Estudo {i+1}")))
                 study_rows = ""
                 for key, val in study.items():
                     if isinstance(val, (dict, list)):
@@ -292,10 +254,10 @@ class GeradorDeRelatorio:
         # --- Knowledge Accuracy ---
         ka = self.pipeline_data.get("knowledge_accuracy")
         if ka:
-            partes.append("<h2>&#x1F3AF; Knowledge Accuracy Metrics</h2>")
+            partes.append("<h2>&#x1F3AF; Cobertura lexical</h2>")
 
             # Highlight top-level accuracy if present
-            accuracy = ka.get("accuracy", ka.get("overall_accuracy"))
+            accuracy = ka.get("score")
             if accuracy is not None:
                 if isinstance(accuracy, float) and accuracy <= 1.0:
                     accuracy_display = f"{accuracy:.1%}"
@@ -304,7 +266,7 @@ class GeradorDeRelatorio:
                 cor = "positive" if (isinstance(accuracy, (int, float)) and accuracy >= 0.8) else "negative"
                 partes.append(f"""
                 <p style="font-size:1.4em; margin:12px 0;">
-                    Overall Accuracy: <strong class="{cor}">{accuracy_display}</strong>
+                    Sobreposição de palavras: <strong class="{cor}">{self._escape(accuracy_display)}</strong>
                 </p>
                 """)
 
@@ -331,7 +293,7 @@ class GeradorDeRelatorio:
 
     def _escape(self, texto: str) -> str:
         """Escapa texto para inserção segura no HTML."""
-        return html.escape(texto) if texto else ""
+        return html.escape(str(texto)) if texto is not None else ""
 
     def _gerar_css(self) -> str:
         """Gera estilos CSS inline para o relatório."""
@@ -433,80 +395,37 @@ class GeradorDeRelatorio:
         """Gera conteúdo HTML da aba de outputs."""
         partes = []
 
-        for ev in self.evals_data:
-            eval_id = ev["eval_id"]
-            prompt = self._escape(ev.get("prompt", "(prompt não disponível)"))
-            expected = self._escape(ev.get("expected_output", ""))
-
-            # Determinar status do grading
-            ws_grading = ev["configs"].get("with_skill", {}).get("grading", {})
-            wo_grading = ev["configs"].get("without_skill", {}).get("grading", {})
-            ws_passed = ws_grading.get("passed")
-            wo_passed = wo_grading.get("passed")
-
-            # Badge de status
-            if ws_passed is True:
-                badge = '<span class="badge pass">PASS</span>'
-            elif ws_passed is False:
-                badge = '<span class="badge fail">FAIL</span>'
-            else:
-                badge = '<span class="badge na">N/A</span>'
-
-            # Outputs
-            ws_output = self._escape(ev["configs"].get("with_skill", {}).get("output", "(sem saída)"))
-            wo_output = self._escape(ev["configs"].get("without_skill", {}).get("output", "(sem saída)"))
-
-            # Métricas
-            ws_timing = ev["configs"].get("with_skill", {}).get("timing", {})
-            wo_timing = ev["configs"].get("without_skill", {}).get("timing", {})
-            ws_ms = ws_timing.get("duration_ms", "-")
-            wo_ms = wo_timing.get("duration_ms", "-")
-            ws_tokens = ws_timing.get("total_tokens", "-")
-            wo_tokens = wo_timing.get("total_tokens", "-")
-
-            # Score de grading
-            ws_score = ws_grading.get("score", "-")
-            wo_score = wo_grading.get("score", "-")
-
-            partes.append(f"""
-            <div class="eval-card">
-                <div class="eval-header" onclick="toggleEval('{eval_id}')">
-                    <span><span class="arrow" id="arrow-{eval_id}">&#9654;</span>
-                    &nbsp; Eval #{eval_id}</span>
-                    {badge}
-                </div>
-                <div class="eval-body" id="eval-body-{eval_id}">
-                    <strong>Prompt:</strong>
-                    <div class="prompt-box">{prompt}</div>
-                    {"<strong>Esperado:</strong><div class='prompt-box'>" + expected + "</div>" if expected else ""}
-                    <div class="output-grid">
-                        <div class="output-col">
-                            <h4>&#x2705; with_skill</h4>
-                            <div class="output-box">{ws_output}</div>
-                            <div class="metrics">
-                                <span>&#x23F1; {ws_ms}ms</span>
-                                <span>&#x1F4AC; {ws_tokens} tokens</span>
-                                <span>Score: {ws_score}</span>
-                            </div>
-                        </div>
-                        <div class="output-col">
-                            <h4>&#x274C; without_skill</h4>
-                            <div class="output-box">{wo_output}</div>
-                            <div class="metrics">
-                                <span>&#x23F1; {wo_ms}ms</span>
-                                <span>&#x1F4AC; {wo_tokens} tokens</span>
-                                <span>Score: {wo_score}</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="feedback-area">
-                        <strong>Feedback:</strong>
-                        <textarea class="feedback-input" data-eval-id="{eval_id}"
-                                  placeholder="Adicione feedback para este eval..."></textarea>
-                    </div>
-                </div>
-            </div>
-            """)
+        feedback = read_json(self.dir_iteracao/"feedback.json",{})
+        summary = read_json(self.dir_iteracao/"eval_summary.json",{}) or {}
+        baseline = "Versão anterior" if summary.get("baseline_skill") else "Sem skill"
+        if not summary.get("isolated_evaluation"):
+            partes.append("<p>Rodada histórica sem isolamento comprovado.</p>")
+        for index, ev in enumerate(self.evals_data):
+            ident = ev["eval_id"]
+            directory = self.dir_iteracao / ("eval-"+ident)
+            prompt = self._escape(ev.get("prompt",""))
+            partes.append(f"<details class='eval-card'><summary>Teste {self._escape(ident)}</summary><p>{prompt}</p>")
+            if ev.get("expected_output"):
+                partes.append("<p>Esperado: "+self._escape(ev["expected_output"])+"</p>")
+            for arm,label in (("with_skill","Com skill"),("without_skill",baseline)):
+                record = ev["configs"].get(arm,{})
+                grade = record.get("grading") or {}
+                timing = record.get("timing",{})
+                status = {True:"Aprovado",False:"Reprovado"}.get(grade.get("passed"),"Sem nota")
+                partes.append(f"<h3>{label} · {status}</h3><pre>{self._escape(record.get('output',''))}</pre>")
+                if record.get("stderr"):
+                    partes.append("<pre>"+self._escape(record["stderr"])+"</pre>")
+                for key in ("duration_ms","total_tokens","skill_name","skill_sha256","snapshot_sha256"):
+                    if timing.get(key) is not None:
+                        partes.append("<p>"+key+": "+self._escape(timing[key])+"</p>")
+                for item in grade.get("expectations",[]):
+                    partes.append("<p>"+self._escape(item["text"])+" — "+self._escape(item["evidence"])+"</p>")
+            for file in ("comparison.json","analysis.json","review-error.txt"):
+                path = directory/file
+                if path.is_file():
+                    partes.append("<pre>"+self._escape(path.read_text(encoding="utf-8"))+"</pre>")
+            comment = feedback.get(ident,"") if isinstance(feedback,dict) else ""
+            partes.append(f"<label>Feedback <textarea class='feedback-input' data-eval-id='{self._escape(ident)}'>{self._escape(comment)}</textarea></label></details>")
 
         partes.append("""
         <button class="btn" onclick="downloadFeedback()">&#x1F4BE; Baixar Feedback (JSON)</button>
@@ -519,110 +438,29 @@ class GeradorDeRelatorio:
         if not self.benchmark_data:
             return "<p>Dados de benchmark não disponíveis. Execute forge_benchmark.py primeiro.</p>"
 
-        ws = self.benchmark_data.get("with_skill", {})
-        wo = self.benchmark_data.get("without_skill", {})
-        delta = self.benchmark_data.get("delta", {})
-
-        # Tabela comparativa principal
-        linhas_tabela = ""
-
-        metricas = [
-            ("Pass Rate", "pass_rate", True, True),
-            ("Timing (ms)", "timing_ms", False, False),
-            ("Tokens", "tokens", False, False),
-        ]
-
-        for label, key, is_pct, higher_better in metricas:
-            ws_data = ws.get(key, {})
-            wo_data = wo.get(key, {})
-            d_data = delta.get(key, {})
-
-            if is_pct:
-                ws_val = f"{ws_data.get('mean', 0):.1%} &plusmn; {ws_data.get('stddev', 0):.1%}"
-                wo_val = f"{wo_data.get('mean', 0):.1%} &plusmn; {wo_data.get('stddev', 0):.1%}"
-                d_abs = d_data.get("absolute", 0)
-                d_val = f"{d_abs:+.1%}"
-            else:
-                ws_val = f"{ws_data.get('mean', 0):.0f} &plusmn; {ws_data.get('stddev', 0):.0f}"
-                wo_val = f"{wo_data.get('mean', 0):.0f} &plusmn; {wo_data.get('stddev', 0):.0f}"
-                d_abs = d_data.get("absolute", 0)
-                d_val = f"{d_abs:+.0f}"
-
-            # Cor do delta
-            if higher_better:
-                cor = "positive" if d_abs > 0 else ("negative" if d_abs < 0 else "")
-            else:
-                cor = "positive" if d_abs < 0 else ("negative" if d_abs > 0 else "")
-
-            linhas_tabela += f"""
-            <tr>
-                <td><strong>{label}</strong></td>
-                <td>{ws_val}</td>
-                <td>{wo_val}</td>
-                <td class="{cor}">{d_val} ({d_data.get('percentage', 0):+.1f}%)</td>
-            </tr>
-            """
-
-        # Tabela de detalhes por eval
-        ws_per = ws.get("per_eval", {})
-        wo_per = wo.get("per_eval", {})
-        all_ids = sorted(set(list(ws_per.keys()) + list(wo_per.keys())))
-
-        linhas_detalhes = ""
-        for eval_id in all_ids:
-            for config, dados in [("with_skill", ws_per), ("without_skill", wo_per)]:
-                d = dados.get(eval_id, {})
-                passed = d.get("passed")
-                badge = "pass" if passed is True else ("fail" if passed is False else "na")
-                badge_text = "PASS" if passed is True else ("FAIL" if passed is False else "N/A")
-                dur = d.get("duration_ms", "-")
-                tkns = d.get("total_tokens", "-")
-                linhas_detalhes += f"""
-                <tr>
-                    <td>{eval_id}</td>
-                    <td>{config}</td>
-                    <td><span class="badge {badge}">{badge_text}</span></td>
-                    <td>{dur}</td>
-                    <td>{tkns}</td>
-                </tr>
-                """
-
-        # Comparação com workspace anterior
-        comparacao_html = ""
+        data = self.benchmark_data
+        rows = ["<p>Médias descritivas. A coluna n informa quantos casos sustentam cada medida.</p>",
+                "<table><tr><th>Medida</th><th>Com skill</th><th>Controle</th><th>Diferença pareada</th></tr>"]
+        for key,title in (("pass_rate","Aprovação"),("scores","Pontuação"),("timing_ms","Tempo (ms)"),("tokens","Tokens")):
+            cells = []
+            for arm in ("with_skill","without_skill"):
+                stat = data.get(arm,{}).get(key,{})
+                value = stat.get("mean")
+                if not stat.get("count") or value is None:
+                    cells.append("Sem nota" if key in ("scores","pass_rate") else "Sem medição")
+                else:
+                    number = f"{value:.1%}" if key=="pass_rate" else f"{value:.2f}"
+                    cells.append(f"{number} (n={int(stat['count'])})")
+            delta = data.get("delta",{}).get(key,{})
+            diff = delta.get("absolute")
+            cells.append(f"{diff:+.3f} (n={int(delta['pairs'])})" if delta.get("pairs") and diff is not None else "Sem pares")
+            rows.append("<tr><td>"+"</td><td>".join([title,*cells])+"</td></tr>")
+        rows.append("</table>")
         if self.previous_benchmark:
-            prev_ws = self.previous_benchmark.get("with_skill", {})
-            prev_pr = prev_ws.get("pass_rate", {}).get("mean", 0)
-            curr_pr = ws.get("pass_rate", {}).get("mean", 0)
-            diff = curr_pr - prev_pr
-            cor = "positive" if diff > 0 else ("negative" if diff < 0 else "")
-            comparacao_html = f"""
-            <h2>&#x1F504; Comparação com Iteração Anterior</h2>
-            <table>
-                <tr><th>Métrica</th><th>Anterior</th><th>Atual</th><th>Delta</th></tr>
-                <tr>
-                    <td>Pass Rate (with_skill)</td>
-                    <td>{prev_pr:.1%}</td>
-                    <td>{curr_pr:.1%}</td>
-                    <td class="{cor}">{diff:+.1%}</td>
-                </tr>
-            </table>
-            """
-
-        return f"""
-        <h2>&#x1F4CA; Resumo Comparativo</h2>
-        <table>
-            <tr><th>Métrica</th><th>with_skill</th><th>without_skill</th><th>Delta</th></tr>
-            {linhas_tabela}
-        </table>
-
-        {comparacao_html}
-
-        <h2>&#x1F4CB; Detalhes por Eval</h2>
-        <table>
-            <tr><th>Eval</th><th>Config</th><th>Status</th><th>Duração (ms)</th><th>Tokens</th></tr>
-            {linhas_detalhes}
-        </table>
-        """
+            previous = self.previous_benchmark.get("with_skill",{}).get("pass_rate",{})
+            if previous.get("count"):
+                rows.append(f"<p>Aprovação na rodada anterior: {previous['mean']:.1%} (n={int(previous['count'])})</p>")
+        return "".join(rows)
 
     def gerar_html(self) -> str:
         """Gera o documento HTML completo autocontido."""

@@ -26,7 +26,7 @@ Para cada sinal abaixo, determinar se aplica (com evidencia concreta):
 | Contradicoes conhecidas no dominio | +2 |
 | Claude ja errou nesse dominio | +2 |
 | Conhecimento especializado que Claude nao tem | +2 |
-| Output de alto risco (seguranca, financeiro) | +2 |
+| Output de alto risco (seguranca, financeiro, medico, juridico) | +2 |
 
 ### Passo 2 — Somar e classificar
 
@@ -41,24 +41,7 @@ Para cada sinal abaixo, determinar se aplica (com evidencia concreta):
 
 ## Output
 
-Gerar arquivo `triage.json` com formato:
-
-```json
-{
-  "topic": "nome-do-dominio",
-  "timestamp": "ISO8601",
-  "signals": [
-    {
-      "signal": "Nome do sinal",
-      "score": 2,
-      "evidence": "Justificativa concreta"
-    }
-  ],
-  "total_score": 3,
-  "path": "fast|medium|deep",
-  "reasoning": "Frase curta justificando a classificacao"
-}
-```
+Use os identificadores de `forge_triage.py` e justifique os sinais no texto da triagem. Para gravar o resultado, execute o programa com `--topic`, `--signals` e `--output`. Se nenhum sinal se aplica, passe `--signals ""`. O formato de saída está em `references/formatos-intermediarios.md`.
 
 ## Regras
 

@@ -23,7 +23,7 @@ Protocolo completo: `references/protocolo-stage0.md`
 ### Fase 1: Classificação
 1. Identificar sinais de conversa iterativa vs pesquisa estruturada vs misto
 2. Classificar: `conversa | pesquisa | misto`
-3. Se PESQUISA: pular Fases 2-5, ir direto para Fase 6 com flag `handoff: stage-a`
+3. Se PESQUISA: pular Fases 2-5, ir direto para Fase 6 com flag `recommended_handoff: stage-a`
 4. Se MISTO: separar blocos por tipo antes de continuar
 
 ### Fase 2: Segmentação de Objetos
@@ -62,7 +62,7 @@ Para cada objeto:
 - Conflito de risco alto = warning obrigatório no bundle
 
 ### Fase 6: Canonical State Bundle
-Salvar em `workspace/stage0-normalized/`:
+Salvar em `workspace/stage-0/<data>/<sessao>/`. Para conversa e material misto, registrar `recommended_handoff: triage`; anexar blocos de pesquisa à triagem.
 
 1. **`canonical-state.json`** — estado canônico por objeto + metadados + handoff recomendado
 2. **`evolution-log.md`** — tabela de versões por objeto para auditoria manual

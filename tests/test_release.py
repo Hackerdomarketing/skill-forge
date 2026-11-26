@@ -1,0 +1,28 @@
+"""Verifica o pacote que o usuário baixa, inclusive arquivos esquecidos na entrega."""
+import hashlib
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from forge_common import recurso_publico
+from forge_validate import validar_habilidade
+
+
+class Release(unittest.TestCase):
+    def test_shipped_archive_matches_sources_and_runs_after_moving(self):
+        expected = {
+            "skill-forge/" + p.relative_to(ROOT).as_posix(): p
+            for p in ROOT.rglob("*")
+            if p.is_file() and not p.is_symlink() and recurso_publico(p.relative_to(ROOT))
+        }
+        with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(ROOT / "skill-forge.skill") as archive:
+            self.assertEqual(set(archive.namelist()), set(expected))
+            for name, path in expected.items():
+                self.assertEqual(hashlib.sha256(archive.read(name)).digest(),
+                                 hashlib.sha256(path.read_bytes()).digest(), name)
+            archive.extractall(temp)
+            self.assertTrue(validar_habilidade(Path(temp) / "skill-forge")[0])

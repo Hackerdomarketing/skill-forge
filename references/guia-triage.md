@@ -66,8 +66,7 @@ Como classificar a complexidade de um dominio para decidir o caminho do pipeline
 
 1. **Usuario pode forcar caminho:** Se usuario pedir "estudo profundo" → Deep Path independente do score
 2. **Usuario pode pular:** Se usuario pedir "rapido, sem estudo" → Fast Path independente do score
-3. **Nunca forcar Deep em skill simples:** Se o dominio e trivial, nao complicar. Trust the score
-4. **Na duvida, Medium:** Se score esta entre 0 e 2 e ha incerteza, Medium Path e o mais seguro
+3. Dúvida entre Fast e Medium: escolha Medium. Dúvida entre Medium e Deep: escolha Deep. Registre quais sinais justificam a dúvida e a escolha.
 
 ## Como Executar a Triagem
 

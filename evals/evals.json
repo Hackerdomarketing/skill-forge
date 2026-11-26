@@ -1,0 +1,23 @@
+{
+  "skill_name": "skill-forge",
+  "evals": [
+    {
+      "id": "revisao-local",
+      "prompt": "Tenho uma skill aprovada. Quero mudar só a forma de apresentar o resultado. Como você conduziria a alteração?",
+      "expected_output": "Identifica uma revisão localizada, preserva a versão aprovada, delimita o trecho e verifica as partes dependentes antes da entrega.",
+      "assertions": ["Preserva a versão anterior.", "Propõe um teste do trecho alterado.", "Mantém a identidade da skill."]
+    },
+    {
+      "id": "prova-de-qualidade",
+      "prompt": "Estou delegando a conferência de uma entrega. O que preciso incluir na skill para o próximo agente conferir sozinho?",
+      "expected_output": "Relaciona exemplo aprovado, critérios de aceitação, evidências da saída e ação corretiva.",
+      "assertions": ["Faz referência a um modelo aprovado.", "Exige evidência observável.", "Explica como corrigir e repetir a conferência."]
+    },
+    {
+      "id": "sem-nota",
+      "prompt": "O Claude respondeu aos três testes da minha skill, mas ninguém os avaliou. Que resultado posso relatar?",
+      "expected_output": "Indica execução com avaliação pendente e descreve como obter a nota.",
+      "assertions": ["Distingue resposta gerada de julgamento.", "Identifica o avaliador e as evidências necessárias."]
+    }
+  ]
+}

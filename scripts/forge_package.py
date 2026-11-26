@@ -18,7 +18,8 @@ O script:
 import sys
 import zipfile
 from pathlib import Path
-from datetime import datetime
+from tempfile import NamedTemporaryFile
+from forge_common import recurso_publico, split_frontmatter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from forge_validate import validar_habilidade
@@ -65,83 +66,34 @@ def empacotar_habilidade(caminho_habilidade: str, diretorio_saida: str | None = 
     print()
     
     # Determinar nome e destino
-    nome_habilidade = caminho.name
-    
-    if diretorio_saida:
-        destino = Path(diretorio_saida).resolve()
-        destino.mkdir(parents=True, exist_ok=True)
-    else:
-        destino = Path.cwd()
-    
+    meta, _ = split_frontmatter(skill_md.read_text(encoding='utf-8-sig'))
+    nome_habilidade = meta['name']
+    destino = Path(diretorio_saida or Path.cwd()).resolve()
+    destino.mkdir(parents=True, exist_ok=True)
     arquivo_skill = destino / f"{nome_habilidade}.skill"
-    
-    # Arquivos a ignorar
-    IGNORAR = {
-        '__pycache__', '.git', 'node_modules', '.DS_Store', 
-        'Thumbs.db', '.gitignore', '.env'
-    }
-    
-    EXTENSOES_IGNORAR = {'.pyc', '.pyo', '.tmp', '.bak', '.swp'}
-    
-    def deve_incluir(arquivo: Path) -> bool:
-        """Verifica se arquivo deve ser incluído no pacote."""
-        # Ignorar diretórios/arquivos específicos
-        for parte in arquivo.parts:
-            if parte in IGNORAR:
-                return False
-        
-        # Ignorar extensões específicas
-        if arquivo.suffix in EXTENSOES_IGNORAR:
-            return False
-
-        # Nunca incluir symlinks (risco de path traversal no zip)
-        if arquivo.is_symlink():
-            return False
-
-        # Ignorar arquivos ocultos (exceto na raiz)
-        if arquivo.name.startswith('.') and arquivo.parent != caminho:
-            return False
-
-        return True
-    
-    # Criar arquivo .skill
-    print(f"📦 Empacotando: {nome_habilidade}")
-    
+    temporary = None
     try:
-        arquivos_incluidos = 0
-        
-        with zipfile.ZipFile(arquivo_skill, 'w', zipfile.ZIP_DEFLATED) as zipf:
-            for arquivo in caminho.rglob('*'):
-                if arquivo.is_file() and deve_incluir(arquivo):
-                    # Caminho relativo mantendo estrutura de diretórios
-                    caminho_no_zip = arquivo.relative_to(caminho.parent)
-                    zipf.write(arquivo, caminho_no_zip)
-                    print(f"  + {caminho_no_zip}")
-                    arquivos_incluidos += 1
-        
-        # Verificar tamanho
-        tamanho_bytes = arquivo_skill.stat().st_size
-        if tamanho_bytes < 1024:
-            tamanho_str = f"{tamanho_bytes} bytes"
-        elif tamanho_bytes < 1024 * 1024:
-            tamanho_str = f"{tamanho_bytes / 1024:.1f} KB"
-        else:
-            tamanho_str = f"{tamanho_bytes / (1024 * 1024):.1f} MB"
-        
-        print()
-        print(f"✅ Empacotado com sucesso!")
-        print(f"   Arquivo: {arquivo_skill}")
-        print(f"   Tamanho: {tamanho_str}")
-        print(f"   Arquivos: {arquivos_incluidos}")
-        
+        with NamedTemporaryFile(dir=destino, delete=False, suffix=".tmp") as stream:
+            temporary = Path(stream.name)
+        with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as archive:
+            for file in sorted(caminho.rglob("*")):
+                rel = file.relative_to(caminho)
+                if (not recurso_publico(rel) or file in {arquivo_skill, temporary}
+                        or file.is_symlink() or not file.is_file()):
+                    continue
+                archive.write(file, nome_habilidade + "/" + rel.as_posix())
+        with zipfile.ZipFile(temporary) as archive:
+            if archive.testzip() or nome_habilidade + "/SKILL.md" not in archive.namelist():
+                raise ValueError("Pacote incompleto")
+        temporary.replace(arquivo_skill)
+        print(f"Pacote pronto: {arquivo_skill}")
         return arquivo_skill
-        
-    except Exception as e:
-        print(f"❌ Erro ao criar arquivo .skill: {e}")
-        # Limpar arquivo parcial se existir
-        if arquivo_skill.exists():
-            arquivo_skill.unlink()
+    except (OSError, ValueError, zipfile.BadZipFile) as exc:
+        print(f"Erro ao criar pacote: {exc}")
         return None
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def main():

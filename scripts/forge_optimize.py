@@ -24,10 +24,9 @@ import argparse
 import json
 import random
 import re
-import subprocess
 import sys
-import time
-import yaml
+from forge_common import split_frontmatter
+from forge_eval_runtime import run_session
 from pathlib import Path
 from typing import Optional
 
@@ -39,7 +38,7 @@ MAX_DESCRICAO_CHARS = 1024
 class OtimizadorDeDescricao:
     """Otimiza descrição de habilidade via avaliação iterativa de trigger."""
 
-    def __init__(self, skill_path: Path, iterations: int = 5, num_queries: int = 20):
+    def __init__(self, skill_path: Path, iterations: int = 5, num_queries: int = 20, queries_file=None, model=None):
         """
         Inicializa o otimizador.
 
@@ -49,6 +48,8 @@ class OtimizadorDeDescricao:
             num_queries: Número total de queries de avaliação a gerar
         """
         self.skill_path = skill_path.resolve()
+        self.queries_file = queries_file or self.skill_path / "trigger_evals.json"
+        self.model = model
         self.iterations = iterations
         self.num_queries = num_queries
         self.skill_name = ""
@@ -67,18 +68,11 @@ class OtimizadorDeDescricao:
 
         self.skill_md_content = skill_md.read_text(encoding="utf-8")
 
-        # Extrair frontmatter YAML
-        match = re.match(r'^---\n(.*?)\n---', self.skill_md_content, re.DOTALL)
-        if not match:
-            print("❌ Frontmatter YAML não encontrado no SKILL.md")
-            return False
-
         try:
-            frontmatter = yaml.safe_load(match.group(1))
-        except yaml.YAMLError as e:
-            print(f"❌ Erro ao ler frontmatter YAML: {e}")
+            frontmatter, _ = split_frontmatter(self.skill_md_content)
+        except ValueError as error:
+            print(error)
             return False
-
         self.skill_name = frontmatter.get("name", self.skill_path.name)
         self.descricao_atual = frontmatter.get("description", "")
 
@@ -99,16 +93,7 @@ class OtimizadorDeDescricao:
         Returns:
             Saída do claude como string
         """
-        try:
-            resultado = subprocess.run(
-                ["claude", "-p", prompt],
-                capture_output=True, text=True, timeout=timeout,
-            )
-            return resultado.stdout.strip()
-        except subprocess.TimeoutExpired:
-            return "ERRO: Timeout"
-        except FileNotFoundError:
-            return "ERRO: Comando 'claude' não encontrado"
+        return run_session(prompt, timeout=timeout, model=self.model)["output"]
 
     def gerar_queries(self) -> bool:
         """
@@ -139,45 +124,27 @@ Responda APENAS com JSON válido no formato:
 
 IMPORTANTE: Retorne SOMENTE o JSON, sem texto adicional, sem markdown."""
 
-        saida = self._chamar_claude(prompt, timeout=180)
+        if self.queries_file.exists():
+            saida = self.queries_file.read_text(encoding="utf-8-sig")
+        else:
+            saida = self._chamar_claude(prompt, timeout=180)
 
-        # Tentar extrair JSON da saída
         try:
-            # Procurar array JSON na saída
-            json_match = re.search(r'\[.*\]', saida, re.DOTALL)
-            if json_match:
-                self.queries = json.loads(json_match.group())
-            else:
-                self.queries = json.loads(saida)
-        except json.JSONDecodeError:
-            print(f"  ⚠️  Falha ao parsear JSON, gerando queries padrão...")
-            self._gerar_queries_fallback(num_positivas, num_negativas)
-            return True
-
-        if len(self.queries) < 4:
-            print(f"  ⚠️  Poucas queries geradas ({len(self.queries)}), complementando...")
-            self._gerar_queries_fallback(num_positivas, num_negativas)
-
-        print(f"   ✅ {len(self.queries)} queries geradas")
-        return True
-
-    def _gerar_queries_fallback(self, num_pos: int, num_neg: int):
-        """Gera queries de fallback quando claude falha na geração."""
-        self.queries = []
-        for i in range(num_pos):
-            self.queries.append({
-                "id": i + 1,
-                "query": f"Use a skill {self.skill_name} para realizar tarefa #{i+1}",
-                "should_trigger": True,
-                "reason": "Query direta mencionando a skill",
-            })
-        for i in range(num_neg):
-            self.queries.append({
-                "id": num_pos + i + 1,
-                "query": f"Faça algo genérico não relacionado à skill #{i+1}",
-                "should_trigger": False,
-                "reason": "Query fora do escopo da skill",
-            })
+            self.queries = json.loads(saida)
+        except ValueError:
+            return False
+        if isinstance(self.queries,dict):
+            self.queries = self.queries.get("queries")
+        if not isinstance(self.queries,list):
+            return False
+        for q in self.queries:
+            if isinstance(q,dict) and "query" not in q:
+                q["query"] = q.get("prompt")
+            if not isinstance(q,dict) or type(q.get("should_trigger")) is not bool or not isinstance(q.get("query"),str) or not q["query"].strip():
+                return False
+        if len(set(q["query"].strip().casefold() for q in self.queries)) != len(self.queries):
+            return False
+        return all(sum(q["should_trigger"] == category for q in self.queries) >= 2 for category in (True,False))
 
     def dividir_treino_teste(self):
         """
@@ -223,16 +190,8 @@ IMPORTANTE: Retorne SOMENTE o JSON, sem texto adicional, sem markdown."""
         detalhes = []
 
         for query in conjunto:
-            prompt = f"""Dada a seguinte descrição de uma skill:
-"{descricao}"
-
-E a seguinte query do usuário:
-"{query['query']}"
-
-Esta skill deveria ser ativada para responder esta query? Responda APENAS "SIM" ou "NÃO"."""
-
-            resposta = self._chamar_claude(prompt, timeout=60)
-            respondeu_sim = "SIM" in resposta.upper()[:20]
+            result = run_session(query["query"], skill=self.skill_path, description=descricao, model=self.model)
+            respondeu_sim = result["skill_activated"]
             esperado = query["should_trigger"]
             correto = respondeu_sim == esperado
 
@@ -305,6 +264,8 @@ Responda APENAS com a nova descrição, sem aspas, sem explicação adicional.""
             nova_descricao = nova_descricao[:MAX_DESCRICAO_CHARS - 3] + "..."
 
         # Fallback se resultado inválido
+        if nova_descricao.casefold().startswith(("error","erro","not logged in")):
+            raise ValueError("Resposta de erro recebida ao otimizar a descrição.")
         if len(nova_descricao) < 20:
             return descricao_atual
 
@@ -317,6 +278,8 @@ Responda APENAS com a nova descrição, sem aspas, sem explicação adicional.""
         Gera queries, divide em treino/teste, e itera melhorando
         a descrição com base nos erros do treino, validando no teste.
         """
+        if self.iterations < 0 or self.num_queries < 4:
+            return {"erro":"Use pelo menos quatro consultas e um número de iterações não negativo."}
         if not self._extrair_frontmatter():
             return {"erro": "Falha ao ler SKILL.md"}
 
@@ -332,11 +295,10 @@ Responda APENAS com a nova descrição, sem aspas, sem explicação adicional.""
             return {"erro": "Falha ao gerar queries"}
 
         # Salvar queries geradas
-        trigger_evals_path = self.skill_path / "trigger_evals.json"
-        trigger_evals_path.write_text(
-            json.dumps(self.queries, indent=2, ensure_ascii=False), encoding="utf-8"
-        )
-        print(f"   💾 Queries salvas em: {trigger_evals_path}")
+        trigger_evals_path = self.queries_file
+        if not trigger_evals_path.exists():
+            trigger_evals_path.write_text(json.dumps(self.queries,indent=2,ensure_ascii=False),encoding="utf-8")
+        print(f"   Casos usados: {trigger_evals_path}")
 
         # Dividir treino/teste
         print(f"\n📊 Dividindo em treino/teste...")
@@ -344,67 +306,29 @@ Responda APENAS com a nova descrição, sem aspas, sem explicação adicional.""
 
         # Iterar otimização
         melhor_descricao = self.descricao_atual
-        melhor_score_teste = 0.0
+        original = self.descricao_atual
+        original_train = self._avaliar_descricao(original, self.train_set)
+        melhor_treino = original_train
         resultados_iteracoes = []
-
-        for i in range(1, self.iterations + 1):
-            print(f"\n🔄 Iteração {i}/{self.iterations}")
-
-            # Avaliar contra treino
-            print(f"   ▶ Avaliando no treino...")
-            resultado_treino = self._avaliar_descricao(self.descricao_atual, self.train_set)
-            print(f"   📈 Score treino: {resultado_treino['score']:.2%} "
-                  f"({resultado_treino['acertos']}/{resultado_treino['total']})")
-
-            # Se há falhas, tentar melhorar
-            if resultado_treino["falhas"]:
-                print(f"   🔧 Melhorando descrição ({len(resultado_treino['falhas'])} falhas)...")
-                nova_descricao = self._melhorar_descricao(
-                    self.descricao_atual, resultado_treino["falhas"]
-                )
-            else:
-                nova_descricao = self.descricao_atual
-                print(f"   ✅ Sem falhas no treino, mantendo descrição")
-
-            # Avaliar nova descrição no teste (para evitar overfitting)
-            print(f"   ▶ Validando no teste...")
-            resultado_teste = self._avaliar_descricao(nova_descricao, self.test_set)
-            print(f"   📈 Score teste: {resultado_teste['score']:.2%} "
-                  f"({resultado_teste['acertos']}/{resultado_teste['total']})")
-
-            # Manter melhor pelo score de TESTE
-            if resultado_teste["score"] > melhor_score_teste:
-                melhor_score_teste = resultado_teste["score"]
-                melhor_descricao = nova_descricao
-                self.descricao_atual = nova_descricao
-                print(f"   🏆 Nova melhor descrição! (teste: {melhor_score_teste:.2%})")
-            else:
-                print(f"   ⏸️  Descrição não melhorou no teste, mantendo anterior")
-
-            resultados_iteracoes.append({
-                "iteration": i,
-                "description": nova_descricao,
-                "description_length": len(nova_descricao),
-                "train_score": resultado_treino["score"],
-                "train_details": resultado_treino["acertos"],
-                "test_score": resultado_teste["score"],
-                "test_details": resultado_teste["acertos"],
-                "is_best": nova_descricao == melhor_descricao,
-            })
-
-        # Gerar relatório final
-        relatorio = {
-            "skill_name": self.skill_name,
-            "skill_path": str(self.skill_path),
-            "original_description": self.skill_md_content.split("description:")[1].split("\n")[0].strip().strip('"') if "description:" in self.skill_md_content else "",
-            "best_description": melhor_descricao,
-            "best_test_score": melhor_score_teste,
-            "total_iterations": self.iterations,
-            "total_queries": len(self.queries),
-            "train_size": len(self.train_set),
-            "test_size": len(self.test_set),
-            "iterations": resultados_iteracoes,
-        }
+        for i in range(1,self.iterations + 1):
+            if not melhor_treino["falhas"]:
+                break
+            candidate = self._melhorar_descricao(melhor_descricao,melhor_treino["falhas"])
+            if candidate == melhor_descricao:
+                break
+            training = self._avaliar_descricao(candidate,self.train_set)
+            resultados_iteracoes.append(dict(iteration=i,description=candidate,train_score=training["score"]))
+            if training["score"] > melhor_treino["score"]:
+                melhor_descricao, melhor_treino = candidate,training
+        baseline = self._avaliar_descricao(original,self.test_set)
+        challenger = self._avaliar_descricao(melhor_descricao,self.test_set) if melhor_descricao != original else baseline
+        if challenger["score"] <= baseline["score"]:
+            melhor_descricao = original
+        melhor_score_teste = max(challenger["score"],baseline["score"])
+        relatorio = dict(skill_name=self.skill_name,original_description=original,best_description=melhor_descricao,
+                         original_test_score=baseline["score"],best_test_score=melhor_score_teste,
+                         holdout_original=baseline,holdout_candidate=challenger,iterations=resultados_iteracoes,
+                         total_queries=len(self.queries),train_size=len(self.train_set),test_size=len(self.test_set))
 
         # Salvar relatório
         relatorio_path = self.skill_path / "optimization_report.json"
@@ -453,7 +377,11 @@ def main():
         help="Seed para reprodutibilidade (opcional)",
     )
 
+    parser.add_argument("--queries-file", type=Path, help="Casos de ativação aprovados (JSON)")
+    parser.add_argument("--model", help="Mesmo modelo em todas as consultas")
     args = parser.parse_args()
+    if args.queries_file and not args.queries_file.is_file():
+        parser.error("--queries-file precisa apontar para um arquivo existente")
 
     # Configurar seed se fornecida
     if args.seed is not None:
@@ -462,10 +390,13 @@ def main():
     otimizador = OtimizadorDeDescricao(
         skill_path=Path(args.skill_path),
         iterations=args.iterations,
-        num_queries=args.queries,
+        num_queries=args.queries, queries_file=args.queries_file, model=args.model,
     )
 
-    resultado = otimizador.executar()
+    try:
+        resultado = otimizador.executar()
+    except (RuntimeError, ValueError, OSError) as error:
+        parser.exit(1, f"Otimização incompleta: {error}\n")
 
     if "erro" in resultado:
         print(f"\n❌ {resultado['erro']}")

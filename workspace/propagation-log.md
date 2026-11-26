@@ -1,6 +1,8 @@
 # Propagation Log — Skill Forge v3 Obrigatoriedade
 
-## Status: COMPLETO
+> Registro histórico. A alegação de envio abaixo não identifica um commit, destino ou confirmação remota verificável. Para confirmar uma publicação atual, confira o identificador no repositório de destino.
+
+## Status registrado na época: COMPLETO
 
 ## Resumo das Mudancas
 

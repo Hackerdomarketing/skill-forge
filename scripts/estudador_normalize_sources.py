@@ -37,36 +37,43 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def normalize_entry(entry: dict, index: int) -> dict | None:
-    """Normaliza uma entrada de fonte. Retorna None se invalida."""
-    normalized = {}
+def source_entries(raw):
+    if isinstance(raw, list):
+        return raw
+    if isinstance(raw, dict) and isinstance(raw.get("fontes"), list):
+        return raw["fontes"]
+    if isinstance(raw, dict) and isinstance(raw.get("etapas"), dict):
+        entries = []
+        for stage, group in raw["etapas"].items():
+            if not isinstance(group, dict) or not isinstance(group.get("arquivos"), list):
+                raise ValueError(f"Lista de arquivos ausente em {stage}")
+            for entry in group["arquivos"]:
+                if not isinstance(entry, dict):
+                    raise ValueError(f"Arquivo inválido em {stage}")
+                entries.append(dict(entry, etapa=stage))
+        return entries
+    raise ValueError("Esperava uma lista, um objeto com fontes ou um inventário por etapas.")
 
-    # claim_id
-    claim_id = entry.get("claim_id", entry.get("id", entry.get("claim", "")))
-    if not claim_id:
-        claim_id = f"claim-{index:03d}"
-    normalized["claim_id"] = str(claim_id).strip()
 
-    # nivel
-    nivel = entry.get("nivel", entry.get("level", entry.get("tier", ""))).strip().lower()
-    if nivel not in NIVEIS_VALIDOS:
-        print(f"  Aviso: nivel invalido '{nivel}' na entrada {index}, usando 'chumbo'")
-        nivel = "chumbo"
-    normalized["nivel"] = nivel
-
-    # url
-    url = entry.get("url", entry.get("link", entry.get("source", ""))).strip()
-    normalized["url"] = url
-
-    # data
-    data = entry.get("data", entry.get("date", entry.get("published", ""))).strip()
-    normalized["data"] = data
-
-    # autor
-    autor = entry.get("autor", entry.get("author", entry.get("by", ""))).strip()
-    normalized["autor"] = autor
-
-    return normalized
+def normalize_entry(entry, index):
+    """Preserva proveniência e expande relações com múltiplas afirmações."""
+    if not isinstance(entry, dict):
+        raise ValueError(f"Fonte {index} deve ser um objeto.")
+    claims = entry.get("claims", [entry.get("claim_id", entry.get("claim"))])
+    if not isinstance(claims, list):
+        raise ValueError(f"claims inválido na fonte {index}")
+    def field(*keys):
+        for key in keys:
+            if entry.get(key) is not None:
+                return str(entry[key]).strip()
+        return ""
+    level = field("nivel", "level", "tier").lower()
+    if level and level not in (*NIVEIS_VALIDOS, "nao_classificada"):
+        raise ValueError(f"Nível inválido na fonte {index}: {level}")
+    common = dict(entry, nivel=level or "nao_classificada", url=field("url", "link", "source", "path"),
+                  data=field("data", "date", "published"), autor=field("autor", "author", "by"))
+    return [dict(common, claim_id=str(claim).strip() if claim is not None else None)
+            for claim in claims or [None]]
 
 
 def main() -> int:
@@ -89,25 +96,20 @@ def main() -> int:
         print(f"Erro: JSON invalido no arquivo de entrada: {e}")
         return 1
 
-    if not isinstance(raw, list):
-        print(f"Erro: arquivo de entrada deve conter um array JSON")
+    try:
+        entries = source_entries(raw)
+        normalized = []
+        for i, entry in enumerate(entries):
+            normalized.extend(normalize_entry(entry, i))
+    except ValueError as exc:
+        print(f"Erro: {exc}", file=sys.stderr)
         return 1
-
-    # Normalizar
-    normalized = []
-    for i, entry in enumerate(raw):
-        if not isinstance(entry, dict):
-            print(f"  Aviso: entrada {i} nao e um objeto, ignorada")
-            continue
-        result = normalize_entry(entry, i)
-        if result:
-            normalized.append(result)
 
     # Salvar
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(normalized, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    print(f"  Normalizadas {len(normalized)} de {len(raw)} entradas")
+    print(f"  Normalizadas {len(normalized)} de {len(entries)} fontes")
     print(f"  Salvo em: {output_path}")
     return 0
 

@@ -6,8 +6,8 @@ Uso:
     forge_triage.py --topic "descricao" --signals "sinal1:score,sinal2:score" --output workspace/triage.json
 
 Exemplos:
-    forge_triage.py --topic "API OpenAI com function calling" --signals "apis-mutaveis:1,contradicoes:2" --output ./triage.json
-    forge_triage.py --topic "formatacao markdown" --signals "doc-oficial:-1,skill-simples:-1" --output ./triage.json --override fast
+    forge_triage.py --topic "API OpenAI com function calling" --signals "apis-recentes-mutaveis,contradicoes-conhecidas" --output ./triage.json
+    forge_triage.py --topic "formatacao markdown" --signals "doc-oficial-acessivel,skill-simples" --output ./triage.json --override fast
 
 Sinais disponiveis e seus pesos padrao:
     doc-oficial-acessivel: -1
@@ -45,24 +45,27 @@ SINAIS_PADRAO = {
 
 
 def parse_signals(raw: str) -> dict[str, int]:
-    """Converte string 'sinal1:score,sinal2:score' em dicionario."""
+    """Aceita identificadores conhecidos e a sintaxe histórica nome:peso."""
+    aliases = {"apis-mutaveis": "apis-recentes-mutaveis", "contradicoes": "contradicoes-conhecidas",
+               "doc-oficial": "doc-oficial-acessivel"}
     signals = {}
-    for pair in raw.split(","):
-        pair = pair.strip()
-        if not pair:
-            continue
-        if ":" not in pair:
-            print(f"Aviso: sinal sem score ignorado: '{pair}'")
-            continue
-        name, score_str = pair.rsplit(":", 1)
-        name = name.strip()
-        try:
-            score = int(score_str.strip())
-        except ValueError:
-            print(f"Aviso: score invalido para '{name}': '{score_str}'")
-            continue
-        signals[name] = score
+    for pair in filter(None, map(str.strip, raw.split(","))):
+        name, sep, value = pair.partition(":")
+        name = aliases.get(name.strip(), name.strip())
+        if name not in SINAIS_PADRAO:
+            raise ValueError(f"Sinal desconhecido: {name}")
+        weight = SINAIS_PADRAO[name]
+        if sep and int(value.strip()) != weight:
+            raise ValueError(f"Peso de {name} deve ser {weight}")
+        signals[name] = weight
     return signals
+
+
+def triage_result(topic: str, signals: dict, override: str | None) -> dict:
+    score = sum(signals.values())
+    return {"topic": topic, "signals": signals, "total_score": score,
+            "route": override or determine_route(score), "override": override is not None,
+            "created_at": datetime.now(timezone.utc).isoformat()}
 
 
 def determine_route(score: int) -> str:
@@ -90,36 +93,12 @@ def main() -> int:
 
     print(f"Forge Triage: avaliando topico '{args.topic}'")
 
-    # Parsear sinais
-    signals = parse_signals(args.signals)
-    if not signals:
-        print("Erro: nenhum sinal valido fornecido")
+    try:
+        triage = triage_result(args.topic, parse_signals(args.signals), args.override)
+    except ValueError as exc:
+        print(f"Erro de triagem: {exc}", file=sys.stderr)
         return 1
-
-    print(f"  Sinais detectados: {len(signals)}")
-
-    # Calcular score
-    total_score = sum(signals.values())
-    print(f"  Score total: {total_score}")
-
-    # Determinar rota
-    if args.override:
-        route = args.override
-        print(f"  Rota: {route} (override manual)")
-    else:
-        route = determine_route(total_score)
-        print(f"  Rota: {route}")
-
-    # Montar resultado
-    triage = {
-        "topic": args.topic,
-        "signals": signals,
-        "total_score": total_score,
-        "route": route,
-        "override": args.override is not None,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "sinais_padrao_referencia": SINAIS_PADRAO,
-    }
+    print(f"  Rota: {triage['route']} (score {triage['total_score']})")
 
     # Salvar
     output_path = Path(args.output)
