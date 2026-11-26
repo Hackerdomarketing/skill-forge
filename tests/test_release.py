@@ -1,5 +1,6 @@
 """Verifica o pacote que o usuário baixa, inclusive arquivos esquecidos na entrega."""
 import hashlib
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -13,6 +14,12 @@ from forge_validate import validar_habilidade
 
 
 class Release(unittest.TestCase):
+    @unittest.skipUnless((ROOT / ".git").exists(), "Somente no checkout de desenvolvimento")
+    def test_runtime_workspace_is_private_and_absent_from_install_source(self):
+        result = subprocess.run(["git", "ls-files", "--", "workspace"], cwd=ROOT,
+                                capture_output=True, text=True, check=True)
+        self.assertEqual(result.stdout, "", "Uma atualização não deve distribuir histórico local.")
+
     def test_shipped_archive_matches_sources_and_runs_after_moving(self):
         expected = {
             "skill-forge/" + p.relative_to(ROOT).as_posix(): p
