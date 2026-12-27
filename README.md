@@ -1,6 +1,6 @@
 <a name="skill-forge"></a>
 <h1 align="center">
-  <img src="docs/banner-en.jpg?v=3d21245" alt="SKILL FORGE — Which rule applies? Three tickets have green checks. A fourth has a question mark." width="100%">
+  <img src="docs/quarto-chamado-en.jpg" alt="SKILL FORGE — Which rule applies? Three tickets have green checks. A fourth has a question mark." width="100%">
 </h1>
 <a name="english"></a>
 
@@ -193,7 +193,7 @@ The [manual](SKILL.md) and [references](references/) explain the workflow and [q
 <a name="pt-br"></a>
 <a name="skill-forge-1"></a>
 <h1 align="center">
-  <img src="docs/banner-pt.jpg?v=3d21245" alt="SKILL FORGE — Qual regra vale? Três chamados têm um visto verde. O quarto traz uma interrogação." width="100%">
+  <img src="docs/quarto-chamado-pt.jpg" alt="SKILL FORGE — Qual regra vale? Três chamados têm um visto verde. O quarto traz uma interrogação." width="100%">
 </h1>
 
 <p align="center">
