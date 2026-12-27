@@ -1,20 +1,68 @@
-# Skill Forge
+<a name="skill-forge"></a>
+<h1 align="center">
+  <img src="docs/banner-en.jpg" alt="SKILL FORGE — Your rules. One skill. A hammer forges a key with curly braces." width="100%">
+</h1>
 <a name="english"></a>
 
-[Leia em português (Brasil)](#pt-br) · [Installation](#installation) · [First use](#first-use) · [Download the package](https://github.com/Hackerdomarketing/skill-forge/raw/refs/heads/main/skill-forge.skill)
+<p align="center">
+  <a href="SKILL.md"><img alt="Claude Code · skill" src="https://img.shields.io/badge/Claude_Code-skill-10604d"></a>
+  <a href="#installation"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-23508a"></a>
+  <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-353e4a"></a>
+</p>
 
-**Turn a task you repeat in Claude Code into a skill you can hand to someone else.** Give Skill Forge a few real requests and one result you would approve. It drafts the instructions, tests them in fresh sessions and packages the skill for distribution.
+[Leia em português (Brasil)](#pt-br) · [Installation](#installation) · [First use](#first-use) · [Download the Forge](https://github.com/Hackerdomarketing/skill-forge/raw/refs/heads/main/skill-forge.skill)
 
-One reason to test the handoff is easy to miss. In a [trial with three skills](#what-the-trial-shows-and-what-it-leaves-open), all nine decisions were right. Only five responses went straight into the receiving program. The other four needed formatting fixes.
+**How many times have you pasted the same rules into a new Claude chat?** Give Skill Forge a few requests and a reply you’d approve. It turns your rules into a Claude Code skill, tests it in fresh sessions and builds a `.skill` file you can hand to a teammate.
+
+<a name="what-the-trial-shows-and-what-it-leaves-open"></a>
+## Three tickets, one exception
+
+At the fictional Aurora help desk, a confirmed duplicate outranks urgency. We sent Claude three tickets, once on their own and once with the [Aurora skill built by the Forge](examples/transferencia/fast/v1/roteador-aurora.skill).
+
+![Illustration. Another new chat? A worker buried in instructions says “ONE LAST TIME”. The same worker relaxes with a coffee. RULES APPLIED. 3/3](docs/comparacao-en.jpg)
+
+| Ticket | Claude alone | Claude + Aurora |
+|---|:---:|:---:|
+| Billing error | ❌ | ✅ |
+| Urgent duplicate | ❌ | ✅ |
+| Four users blocked | ❌ | ✅ |
+| **Ready to import** | **0/3** | **3/3** |
+
+**Three more replies ready to import.** Each had to be a single JSON object with the ticket ID, correct queue, priority and reason. The trial covered three skills over two rounds using Forge revision `feb5882`. These [six support replies](examples/transferencia/aurora.json) came from fresh sessions in round one. Only the sessions with Aurora received the team’s policy.
+
+### Try the decision yourself
+
+Here’s the request, translated from Portuguese.
+
+> Aurora, classify LM-738. The access panel stopped working for 17 people. High urgency, incomplete requester profile. The ticket is marked as a confirmed duplicate.
+
+Claude alone suggested closing the duplicate and linking it to the original. With Aurora, Claude returned the exact queue and priority the importer needed. Here are three fields from the [full reply and its reasoning](examples/transferencia/aurora.json#L42-L61).
+
+```json
+{
+  "id": "LM-738",
+  "fila": "ECO",
+  "prioridade": "P3"
+}
+```
+
+Even with 17 people locked out, the duplicate goes to queue `ECO` at priority `P3`. The person submitting the ticket didn’t have to explain the exception.
 
 ## Installation
 
-For a new installation, choose the package or Git. Both put the Forge in the [personal Claude Code catalog](https://code.claude.com/docs/en/skills). If you already have a copy, back it up and review local edits before updating.
+Use [Claude Code](https://code.claude.com/docs/en/skills) and Python 3.10 or later. The steps below install [PyYAML](requirements.txt). To run comparisons, sign in to the Claude Code CLI. New model sessions count toward your usage.
 
-- **Package** — [Download the ZIP-format .skill file](https://github.com/Hackerdomarketing/skill-forge/raw/refs/heads/main/skill-forge.skill). Extract it in a temporary folder. Copy the enclosed `skill-forge` directory into `.claude/skills` in your home folder. Create the parent directories if needed. Skip the `git clone` line below.
-- **Git** — With Git installed, run the entire block for your system.
+**Paste this into Claude Code** to install just Skill Forge. Aurora is a separate example.
 
-Use Claude Code and Python 3.10 or later. The commands install [PyYAML](requirements.txt) for validation and packaging. Session comparisons require an authenticated Claude Code CLI and consume model usage.
+> Detect my OS first. Install Skill Forge from https://github.com/Hackerdomarketing/skill-forge in my home directory under `.claude/skills/skill-forge`. Preserve existing files. Use Python 3.10+ to create a virtual environment at `.claude/forge-python` under my home directory. Install the dependencies from requirements.txt there, then run scripts/forge_validate.py from the Forge folder with `.` as the argument. Show me the result.
+
+<details>
+<summary>Manual installation from the package or Git</summary>
+
+Choose one method for a fresh install. If you already use the Forge, back it up and review your local edits before updating.
+
+- **Package** · [Download skill-forge.skill](https://github.com/Hackerdomarketing/skill-forge/raw/refs/heads/main/skill-forge.skill). Extract it as a ZIP in a temporary folder. Rename the extension to `.zip` if needed. Copy the enclosed `skill-forge` folder into `.claude/skills` in your home directory. Create the parent folders if necessary. **Skip the `git clone` line** in the block for your system.
+- **Git** · With Git installed, run the entire block for your system.
 
 **macOS and Linux**
 
@@ -36,77 +84,72 @@ py -3 -m venv "$HOME/.claude/forge-python"
 & "$HOME/.claude/forge-python/Scripts/python.exe" scripts/forge_validate.py .
 ```
 
-On a clean installation the last command prints `Habilidade válida!` (“Valid skill”). Check that `SKILL.md` is directly inside `skill-forge`.
+</details>
+
+The validator should print **`Habilidade válida!`** (“Valid skill”). Check that `SKILL.md` sits directly inside `skill-forge`.
 
 ## First use
 
-Open Claude Code and try this example with fictional support tickets.
+Open a new Claude Code session and paste this fictional example.
 
-> /skill-forge Create a support routing skill for my team. Credit the Support Team. “Card charged twice” goes to Billing, “Can't sign in” to Access, and “Page fails to load” to Engineering. Return just the team name. Test it on new examples before packaging.
+> /skill-forge Create a ticket routing skill for our support team. Credit the Support Team. We agreed on these rules because long replies break our importer. A double charge goes to Billing, a failed sign-in to Access, a page that won’t load to Engineering. Output only the team name. Before writing files, show me three new tickets and their expected replies.
 
-Expect a draft named after the skill under **Documents → Skill Forge → rascunhos**. Ask to see the test input, the exact reply and which checks passed. For example, the approved reply to “Card charged twice” is just `Billing`. The final deliverable is a `.skill` file. The draft stays outside your active catalog.
+Look for three sample tickets paired with **`Billing`**, **`Access`** and **`Engineering`**. The wording varies. In one run the customer could sign in but the Reports page stayed blank. The expected reply was just `Engineering`.
 
-## Skills that install hooks or code
+**To finish**, answer any questions about exceptions, then ask the Forge to build the draft, try it on new tickets and show you the exact replies before packaging.
 
-> Adapt this reporting skill for a team on Windows, macOS and Linux. Show where each installation would write files and how you would prevent duplicate hooks.
+### What you get
 
-The installer checks the operating system **on the destination machine** before making changes. User files go to the selected folder or the profile's Documents folder. Technical files stay where the host application expects them.
+- A draft `SKILL.md` in a folder named after your skill under **Documents → Skill Forge → rascunhos** by default. Drafting leaves your active skills alone.
+- Test inputs and replies to review. Check the [grading guide](references/avaliacao.md) to see which results have been scored.
+- A validated `.skill` package. Look for the full path after `Pacote pronto`. With `--output dist/`, it’s in `dist` under the folder where you ran the packager.
 
-| System | Where the Forge looks for Documents |
-|---|---|
-| Windows | The current known folder, including OneDrive redirection |
-| macOS | The user's Documents directory |
-| Linux | The XDG configuration, with a local fallback if unconfigured |
-
-The [portable installation guide](references/instalacao-portatil.md) covers existing installations, unsupported systems and testing. For developers, `--with-installer` adds a self-contained platform check and an installer template to a draft. The template can preview paths. You must implement and test the skill's actions before packaging it. A text-only skill needs no installer.
-
-<details>
-<summary>Optional installation with Estudador and Criador de Projetos</summary>
-
-From a separate checkout, run `python3 scripts/instalar_skills.py --dry-run` or `py -3 scripts/instalar_skills.py --dry-run` in Windows PowerShell. This previews the paths without downloading anything. Remove `--dry-run` to install all three tools. This option requires Git and access to all three repositories. It uses the GitHub CLI if available.
-
-The installer preserves the Forge workspace, backs up replaced versions and adds missing instructions to `~/.claude/CLAUDE.md`. A new Criador de Projetos checkout goes into `CRIADOR-DE-PROJETOS` under Documents. An existing checkout under `VSCODE` there can stay in place. A successful run ends with `Instalação concluída.`
-
-</details>
+**Share the example you just built.** On the other computer, extract the package as a ZIP. Copy the enclosed folder into `.claude/skills` under the recipient’s home directory. Start a new Claude Code session, type `/`, choose the new skill by name and try “My card was charged twice.” Expect only `Billing`.
 
 ## What using it looks like
 
-Bring your own method or delegate the research. If you supply a conversation with several revisions, the Forge traces which decisions still apply. To update a skill, it saves the approved copy and checks the affected behavior. For new work it chooses a path based on complexity.
-
-| Path | Work before the draft |
+| What the Forge does | When to use it |
 |---|---|
-| Fast | Build directly from clear examples |
-| Intermediate | Research the subject and prepare three study documents |
-| Deep | Prepare nine study documents and extract a reusable process |
+| Extracts rules from examples or a conversation | Your team refined a process over several messages. |
+| Researches a method with Estudador | You know the outcome and want help designing the process. |
+| Revises an existing skill | A new rule changes one decision. The Forge saves the approved copy before editing. |
+| Compares versions | You want to check the same cases against each version. |
+| Checks activation | The right skill exists but Claude misses requests that should trigger it. |
 
-The [operating manual](SKILL.md) explains each path. The [evaluation guide](references/avaliacao.md) shows how to compare versions and separate sessions that ran from results that were graded.
+The [triage guide](references/guia-triage.md) explains the three paths. Clear examples can go straight to a draft. Intermediate work uses three study documents. Deep work uses nine and extracts a reusable method.
 
-## What the trial shows and what it leaves open
+## Skills that install hooks or code
 
-![First round of the transfer trial. Nine correct decisions, five outputs ready for the receiving program.](docs/ensaio-transferencia.png)
+The installer detects the OS **on the destination computer before making changes**. It respects the folder you choose. Otherwise, user files go under the profile’s Documents folder. Hooks, settings and active skills stay where their application expects them.
 
-*The original chart shows correct decisions on top and directly usable outputs below. [Individual responses](examples/transferencia/respostas.json) · [Packages and trial design](examples/transferencia/README.md)*
+| System | How it finds Documents |
+|---|---|
+| Windows | The registered folder, including OneDrive redirection |
+| macOS | The user’s Documents directory |
+| Linux | The XDG setting, with a local fallback if unset |
 
-Three skills built with revision `feb5882` were extracted and passed to fresh sessions. The receiving program required a single JSON value.
+[See the checks on all three systems](https://github.com/Hackerdomarketing/skill-forge/actions/runs/52047450631). For developers, the `--with-installer` option in `forge_init.py` adds a detector and a template that previews paths. Implement and test your skill’s actions before packaging. The [portable installation guide](references/instalacao-portatil.md) covers this step. Text-only skills need no installer.
 
-| Practice task | Correct decisions | Usable in round one | Usable without the skill |
-|---|---:|---:|---:|
-| Route support tickets | 3/3 | 3/3 | 0/3 |
-| Reconcile inventory | 3/3 | 1/3 | 0/3 |
-| Apply ticketing rules | 3/3 | 1/3 | 0/3 |
+<details>
+<summary>Optional setup with Estudador and Criador de Projetos</summary>
 
-The four failures included extra formatting or explanations. On three new cases per revised skill, inventory reconciliation improved from 0/3 to 3/3 and ticketing from 2/3 to 3/3. This small trial used different tasks and fictional policies. It cannot rank the paths or establish the performance of today's installer.
+From a separate repository checkout, preview the destinations with `python3 scripts/instalar_skills.py --dry-run` or `py -3 scripts/instalar_skills.py --dry-run` in Windows PowerShell. To install all three tools, remove `--dry-run`. This requires Git and access to all three repositories.
+
+The installer backs up replaced versions, preserves the Forge workspace and adds missing instructions to `~/.claude/CLAUDE.md`. New Criador de Projetos checkouts go into `CRIADOR-DE-PROJETOS` under Documents. A successful run ends with `Instalação concluída.`
+
+</details>
 
 ## Documentation
 
-| Included | What it does |
-|---|---|
-| [SKILL.md](SKILL.md) and [references](references/) | Instructions, [triage](references/guia-triage.md) and the [quality checklist](references/checklist-qualidade.md) |
-| [Scripts](scripts/) and [templates](assets/) | Create drafts, inspect contents, validate and package the result |
-| [Agents](agents/) and [test cases](evals/evals.json) | Support the grading, comparison and analysis of individual replies |
-| [Repository examples](examples/transferencia/) | Earlier trial packages and responses, kept outside the distributed skill |
+The [manual](SKILL.md) and [references](references/) explain the workflow and [quality checks](references/checklist-qualidade.md). The [scripts](scripts/) and [templates](assets/) create, validate and package drafts. The [agents](agents/) and [test cases](evals/evals.json) help assess replies.
 
-Your drafts, private workspaces and evaluation reports are separate from the [downloadable package](skill-forge.skill).
+**Can I work in a web chat?** With your files attached, you can plan the skill and write instructions. Use Claude Code on a computer for the local scripts and session tests.
+
+**What stays out of the download?** The Forge package excludes private workspaces, drafts, evaluation reports and the repository’s example packages. Use fictional or anonymized data when testing with a model.
+
+### Feedback and contributions
+
+[Report a case](https://github.com/Hackerdomarketing/skill-forge/issues) with the request, expected output and actual reply. To contribute code, run `python3 -m unittest discover -s tests` from the repository root in the prepared Python environment and include the result with your pull request.
 
 ## License
 
@@ -115,22 +158,70 @@ Your drafts, private workspaces and evaluation reports are separate from the [do
 ---
 
 <a name="pt-br"></a>
-# Skill Forge
+<a name="skill-forge-1"></a>
+<h1 align="center">
+  <img src="docs/banner-pt.jpg" alt="SKILL FORGE — Suas regras. Uma skill. Um martelo forja a tecla com chaves." width="100%">
+</h1>
 
-[Read in English](#english) · [Instalação](#instalação) · [Primeiro uso](#primeiro-uso) · [Baixar o pacote](https://github.com/Hackerdomarketing/skill-forge/raw/refs/heads/main/skill-forge.skill)
+<p align="center">
+  <a href="SKILL.md"><img alt="Claude Code · skill" src="https://img.shields.io/badge/Claude_Code-skill-10604d"></a>
+  <a href="#instalação"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-23508a"></a>
+  <a href="LICENSE"><img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-353e4a"></a>
+</p>
 
-**Transforme uma tarefa que você repete no Claude Code em uma skill que outra pessoa pode usar.** Mostre à Skill Forge alguns pedidos reais e um resultado que você aprovaria. Ela prepara as instruções, testa a skill em novas conversas e gera o pacote para distribuição.
+[Read in English](#english) · [Instalação](#instalação) · [Primeiro uso](#primeiro-uso) · [Baixar a Forge](https://github.com/Hackerdomarketing/skill-forge/raw/refs/heads/main/skill-forge.skill)
 
-Um [ensaio com três skills](#o-que-o-ensaio-mostra-e-o-que-deixa-em-aberto) mostra por que vale a pena testar a entrega. As nove decisões estavam certas. Só cinco respostas entraram direto no programa que ia usá-las. As outras quatro precisaram de ajustes no formato.
+**Quantas vezes você já colou as mesmas regras numa conversa nova com o Claude?** Mostre à Skill Forge alguns pedidos e uma resposta que você aprovaria. Ela transforma suas regras em uma skill do Claude Code, testa em novas conversas e gera um arquivo `.skill` para compartilhar com a equipe.
+
+<a name="o-que-o-ensaio-mostra-e-o-que-deixa-em-aberto"></a>
+## Três chamados, uma exceção
+
+No suporte da empresa fictícia Aurora, uma duplicata confirmada tem precedência sobre a urgência. Enviamos os mesmos três chamados ao Claude com e sem a [skill da Aurora criada pela Forge](examples/transferencia/fast/v1/roteador-aurora.skill).
+
+![Ilustração. Outra conversa? Um homem soterrado por instruções diz “SÓ MAIS UMA VEZ”. O mesmo homem descansa com um café. REGRAS APLICADAS. 3/3](docs/comparacao-pt.jpg)
+
+| Chamado | Só Claude | Claude + Aurora |
+|---|:---:|:---:|
+| Erro de cobrança | ❌ | ✅ |
+| Duplicata urgente | ❌ | ✅ |
+| Quatro pessoas bloqueadas | ❌ | ✅ |
+| **Prontos para importar** | **0/3** | **3/3** |
+
+**Três respostas a mais prontas para importar.** Cada resposta precisava trazer, em um único objeto JSON, o identificador do chamado, a fila correta, a prioridade e o motivo. O ensaio envolveu três skills em duas rodadas com a revisão `feb5882` da Forge. As [seis respostas de suporte](examples/transferencia/aurora.json) vieram de conversas novas na primeira rodada. Só as conversas com a skill da Aurora receberam as regras da equipe.
+
+### O que você faria com este chamado?
+
+Este foi o pedido original.
+
+> Aurora, classifique LM-738. O painel de acesso parou para 17 pessoas, urgência alta, cadastro do solicitante incompleto. O chamado está marcado duplicado confirmado.
+
+Sozinho, o Claude sugeriu encerrar a duplicata e vinculá-la ao chamado original. Com a skill da Aurora, o Claude devolveu os códigos exatos que o sistema exigia. Estes são três campos da [resposta completa com a justificativa](examples/transferencia/aurora.json#L42-L61).
+
+```json
+{
+  "id": "LM-738",
+  "fila": "ECO",
+  "prioridade": "P3"
+}
+```
+
+Mesmo com 17 pessoas sem acesso, a duplicata vai para a fila `ECO` com prioridade `P3`. Quem abriu o chamado pôde deixar a exceção por conta da skill.
 
 ## Instalação
 
-Para uma instalação nova, escolha o pacote ou o Git. Os dois caminhos colocam a Forge no [catálogo pessoal do Claude Code](https://code.claude.com/docs/en/skills). Se já tiver uma cópia, faça um backup e confira as alterações locais antes de atualizar.
+Use o [Claude Code](https://code.claude.com/docs/en/skills) e o Python 3.10 ou superior. Os passos abaixo instalam o [PyYAML](requirements.txt). Para comparar respostas, entre na sua conta do Claude Code pelo terminal. As novas conversas consomem a cota do modelo.
 
-- **Pacote** — [Baixe o arquivo .skill em formato ZIP](https://github.com/Hackerdomarketing/skill-forge/raw/refs/heads/main/skill-forge.skill). Extraia o conteúdo em uma pasta temporária. Copie a pasta `skill-forge` extraída para `.claude/skills` dentro da sua pasta de usuário. Se necessário, crie as pastas intermediárias. Pule a linha que começa com `git clone` abaixo.
-- **Git** — Com o Git instalado, execute o bloco inteiro do seu sistema.
+**Cole este pedido no Claude Code** para instalar apenas a Skill Forge. A skill da Aurora é um exemplo separado.
 
-Use o Claude Code e o Python 3.10 ou superior. Os comandos instalam o [PyYAML](requirements.txt) para validar e empacotar skills. A comparação entre conversas exige login no Claude Code pelo terminal e consome a cota do modelo.
+> Identifique primeiro o sistema operacional. Instale a Skill Forge de https://github.com/Hackerdomarketing/skill-forge em `.claude/skills/skill-forge` dentro da minha pasta de usuário. Preserve os arquivos existentes. Com Python 3.10 ou superior, crie um ambiente virtual em `.claude/forge-python` na minha pasta de usuário. Instale nele as dependências de requirements.txt e execute scripts/forge_validate.py na pasta da Forge com o argumento `.`. Mostre o resultado.
+
+<details>
+<summary>Instalação manual por pacote ou Git</summary>
+
+Escolha uma das opções para uma instalação nova. Se já usa a Forge, faça uma cópia de segurança e confira suas mudanças locais antes de atualizar.
+
+- **Pacote** · [Baixe skill-forge.skill](https://github.com/Hackerdomarketing/skill-forge/raw/refs/heads/main/skill-forge.skill). Extraia o arquivo em uma pasta temporária como ZIP. Se necessário, troque a extensão por `.zip`. Copie a pasta `skill-forge` extraída para `.claude/skills` dentro da sua pasta de usuário. Crie as pastas intermediárias se necessário. **Pule a linha do `git clone`** no bloco do seu sistema.
+- **Git** · Com o Git instalado, execute o bloco inteiro do seu sistema.
 
 **macOS e Linux**
 
@@ -152,77 +243,72 @@ py -3 -m venv "$HOME/.claude/forge-python"
 & "$HOME/.claude/forge-python/Scripts/python.exe" scripts/forge_validate.py .
 ```
 
-Em uma instalação limpa, o último comando imprime `Habilidade válida!`. Confira se o arquivo `SKILL.md` está diretamente dentro de `skill-forge`.
+</details>
+
+O validador deve mostrar **`Habilidade válida!`**. Confira se o arquivo `SKILL.md` está diretamente dentro de `skill-forge`.
 
 ## Primeiro uso
 
-Abra o Claude Code e experimente este pedido com chamados fictícios.
+Abra uma conversa nova no Claude Code e cole este exemplo fictício.
 
-> /skill-forge Crie uma skill para encaminhar chamados. Assine como Equipe de Suporte. “Cobrança em dobro” vai para Financeiro, “Não consigo entrar” para Acesso e “Página não carrega” para Engenharia. Responda só com o nome da equipe. Teste com novos exemplos antes de empacotar.
+> /skill-forge Crie uma skill de triagem de chamados para nossa equipe de suporte. Assine como Equipe de Suporte. Combinamos estas regras porque respostas longas travam a importação. Cobrança em dobro vai para Financeiro, falha no login para Acesso e página que não carrega para Engenharia. A saída deve ter só o nome da equipe. Antes de criar arquivos, mostre três novos chamados e as respostas esperadas.
 
-Procure uma pasta com o nome da skill em **Documentos → Skill Forge → rascunhos**. Peça para ver a entrada de cada teste, a resposta exata e os critérios que passaram. Para “Cobrança em dobro”, por exemplo, a resposta aprovada é apenas `Financeiro`. A entrega final é um arquivo `.skill`. O rascunho fica fora do catálogo de skills ativas.
+Você deve receber três chamados de exemplo com as respostas **`Financeiro`**, **`Acesso`** e **`Engenharia`**. O texto dos chamados varia. Em um dos testes, o cliente conseguia entrar na conta, mas a página de relatórios ficava em branco. A resposta esperada era só `Engenharia`.
+
+**Para concluir**, esclareça as dúvidas sobre exceções. Depois, peça à Forge que crie o rascunho, teste novos chamados e mostre as respostas exatas antes de empacotar.
+
+### O que você recebe
+
+- Um rascunho com o arquivo `SKILL.md` em uma pasta com o nome da sua skill. O destino padrão é **Documentos → Skill Forge → rascunhos**. Suas skills ativas ficam intactas.
+- Pedidos de teste e respostas para conferir. O [guia de avaliação](references/avaliacao.md) explica como identificar os resultados que já receberam nota.
+- Um pacote `.skill` validado. O caminho completo aparece depois de `Pacote pronto`. Com `--output dist/`, o arquivo fica em `dist` dentro da pasta onde você executou o empacotador.
+
+**Compartilhe o exemplo que acabou de criar.** No outro computador, extraia o pacote como ZIP. Copie a pasta extraída para `.claude/skills` dentro da pasta do usuário que vai usar a skill. Abra uma conversa nova no Claude Code, digite `/`, escolha a nova skill pelo nome e envie “Meu cartão foi cobrado duas vezes”. A resposta esperada é só `Financeiro`.
+
+## Como é usar
+
+| O que a Forge faz | Quando usar |
+|---|---|
+| Extrai regras de exemplos ou de uma conversa | Sua equipe refinou um processo ao longo de várias mensagens. |
+| Pesquisa um método com o Estudador | Você sabe qual resultado quer e precisa de ajuda para definir o processo. |
+| Ajusta uma skill existente | Uma regra nova muda uma decisão. A Forge guarda a cópia aprovada antes da edição. |
+| Compara versões | Você quer avaliar os mesmos casos em cada versão. |
+| Testa a ativação | A skill existe, mas o Claude deixa passar pedidos que deveriam acioná-la. |
+
+O [guia de triagem](references/guia-triage.md) explica os três caminhos. Com exemplos claros, dá para ir direto ao rascunho. O caminho intermediário usa três documentos de estudo. O profundo usa nove e extrai um método reutilizável.
 
 ## Skills que instalam hooks ou código
 
-> Adapte esta skill de relatórios para uma equipe que usa Windows, macOS e Linux. Mostre onde cada instalação vai gravar arquivos e como evitar hooks duplicados.
+O instalador identifica o sistema operacional **no computador de destino antes de fazer alterações**. Ele respeita a pasta que você escolher. Por padrão, os arquivos do usuário vão para uma subpasta de Documentos. Hooks, configurações e skills ativas ficam nos locais exigidos pelo aplicativo.
 
-O instalador identifica o sistema operacional **no computador de destino** antes de fazer alterações. Os arquivos do usuário vão para a pasta escolhida ou para a pasta Documentos do perfil. Os arquivos técnicos ficam no local exigido pelo aplicativo.
-
-| Sistema | Onde a Forge procura Documentos |
+| Sistema | Como encontra Documentos |
 |---|---|
-| Windows | Na pasta registrada pelo sistema, inclusive quando está no OneDrive |
-| macOS | Na pasta Documents do usuário |
-| Linux | Na configuração XDG ou em uma pasta local se essa configuração estiver ausente |
+| Windows | Pela pasta registrada no sistema, inclusive se estiver no OneDrive |
+| macOS | Pela pasta Documents do usuário |
+| Linux | Pela configuração XDG ou por uma pasta local quando ela estiver ausente |
 
-O [guia de instalação portátil](references/instalacao-portatil.md) cobre instalações anteriores, sistemas sem suporte e testes. Para quem desenvolve, a opção `--with-installer` inclui no rascunho um detector independente e um modelo de instalador. O modelo já simula os destinos. É preciso implementar e testar as ações da skill antes de empacotar. Uma skill só de texto dispensa instalador.
+[Veja os testes nos três sistemas](https://github.com/Hackerdomarketing/skill-forge/actions/runs/52047450631). Para quem desenvolve, a opção `--with-installer` do `forge_init.py` inclui um detector e um modelo que simula os destinos. Implemente e teste as ações da sua skill antes de empacotar. Consulte o [guia de instalação portátil](references/instalacao-portatil.md). Skills só de texto dispensam instalador.
 
 <details>
 <summary>Instalação opcional com Estudador e Criador de Projetos</summary>
 
-Em uma cópia separada do repositório, execute `python3 scripts/instalar_skills.py --dry-run` ou `py -3 scripts/instalar_skills.py --dry-run` no PowerShell do Windows. A simulação mostra os destinos sem baixar arquivos. Remova `--dry-run` para instalar as três ferramentas. Essa opção exige Git e acesso aos três repositórios. Se a ferramenta de terminal do GitHub estiver disponível, o instalador usa o comando `gh`.
+Em uma cópia separada do repositório, simule os destinos com `python3 scripts/instalar_skills.py --dry-run` ou `py -3 scripts/instalar_skills.py --dry-run` no PowerShell do Windows. Para instalar as três ferramentas, remova `--dry-run`. É preciso ter Git e acesso aos três repositórios.
 
-O instalador preserva a pasta de trabalho da Forge, guarda cópias das versões substituídas e acrescenta as instruções ausentes ao `~/.claude/CLAUDE.md`. Uma nova cópia do Criador de Projetos vai para `CRIADOR-DE-PROJETOS` dentro de Documentos. Uma cópia que já esteja na subpasta `VSCODE` pode continuar lá. No fim, o instalador imprime `Instalação concluída.`
+O instalador guarda cópias das versões substituídas, preserva a pasta de trabalho da Forge e acrescenta as instruções ausentes ao `~/.claude/CLAUDE.md`. Uma nova cópia do Criador de Projetos vai para `CRIADOR-DE-PROJETOS` dentro de Documentos. Ao concluir, o instalador mostra `Instalação concluída.`
 
 </details>
 
-## Como é usar
-
-Traga seu método ou delegue a pesquisa. Se você fornecer uma conversa com várias revisões, a Forge identifica quais decisões continuam valendo. Para editar uma skill, ela preserva a cópia aprovada e confere o que mudou. Para criar, escolhe o caminho pela complexidade.
-
-| Caminho | Trabalho antes do rascunho |
-|---|---|
-| Rápido | Construção direta com exemplos claros |
-| Intermediário | Pesquisa do assunto e preparação de três documentos de estudo |
-| Profundo | Preparação de nove documentos de estudo e extração de um processo reutilizável |
-
-O [manual da skill](SKILL.md) explica cada caminho. O [guia de avaliação](references/avaliacao.md) mostra como comparar versões e distinguir os testes que rodaram dos que já receberam nota.
-
-## O que o ensaio mostra e o que deixa em aberto
-
-![Primeira rodada do ensaio de transferência. Nove decisões corretas e cinco entregas prontas para uso.](docs/ensaio-transferencia.png)
-
-*O gráfico original mostra as decisões corretas em cima e as entregas prontas para uso embaixo. [Respostas individuais](examples/transferencia/respostas.json) · [Pacotes e método do ensaio](examples/transferencia/README.md)*
-
-Três skills criadas com a revisão `feb5882` foram extraídas dos pacotes e entregues a novas sessões. O programa de destino exigia um único valor em JSON.
-
-| Tarefa de exercício | Decisões corretas | Entregas válidas na primeira rodada | Entregas válidas sem a skill |
-|---|---:|---:|---:|
-| Encaminhar chamados de suporte | 3/3 | 3/3 | 0/3 |
-| Conciliar estoque | 3/3 | 1/3 | 0/3 |
-| Aplicar regras de ingressos | 3/3 | 1/3 | 0/3 |
-
-As quatro falhas incluíam marcações ou explicações extras. Em três novos casos por skill revisada, a conciliação de estoque passou de 0/3 para 3/3 e a aplicação das regras de ingressos passou de 2/3 para 3/3. O ensaio usou poucos casos, tarefas diferentes e regras fictícias. Ele não permite classificar os caminhos nem medir o instalador atual.
-
 ## Documentação
 
-| O que vem no projeto | Para que serve |
-|---|---|
-| [SKILL.md](SKILL.md) e [referências](references/) | Instruções, [triagem](references/guia-triage.md) e [lista de conferência](references/checklist-qualidade.md) |
-| [Programas](scripts/) e [modelos](assets/) | Criar rascunhos, conferir o conteúdo, validar e empacotar o resultado |
-| [Agentes](agents/) e [casos de teste](evals/evals.json) | Apoiar a avaliação, a comparação e a análise de cada resposta |
-| [Exemplos do repositório](examples/transferencia/) | Pacotes e respostas do ensaio anterior, mantidos fora da skill distribuída |
+O [manual](SKILL.md) e as [referências](references/) explicam o processo e os [critérios de qualidade](references/checklist-qualidade.md). Os [programas](scripts/) e [modelos](assets/) criam, validam e empacotam rascunhos. Os [agentes](agents/) e [casos de teste](evals/evals.json) ajudam a avaliar respostas.
 
-Os rascunhos, as pastas de trabalho privadas e os relatórios de avaliação ficam fora do [pacote para download](skill-forge.skill).
+**Posso trabalhar na conversa pela web?** Com os arquivos anexados, dá para planejar a skill e escrever as instruções. Use o Claude Code no computador para executar os programas locais e testar em novas conversas.
+
+**O que fica fora do pacote?** A distribuição da Forge exclui as pastas de trabalho privadas, os rascunhos, os relatórios de avaliação e os pacotes de exemplo do repositório. Use dados fictícios ou anonimizados ao testar com um modelo.
+
+### Sugestões e contribuições
+
+[Relate um caso](https://github.com/Hackerdomarketing/skill-forge/issues) com o pedido, a saída esperada e a resposta recebida. Para contribuir com código, execute `python3 -m unittest discover -s tests` na raiz do repositório com o ambiente Python preparado e inclua o resultado no seu pedido de alteração.
 
 ## Licença
 
