@@ -1,0 +1,8 @@
+38 ocorrência(s) de destinos locais simples conferida(s).
+en: imagens 2/4, selos 3/3.
+pt: imagens 2/4, selos 3/3.
+en: falta fluxo (docs/fluxo-en).
+en: falta resultado (docs/resultado-en).
+pt: falta fluxo (docs/fluxo-pt).
+pt: falta resultado (docs/resultado-pt).
+INCOMPLETO. Não publicar.

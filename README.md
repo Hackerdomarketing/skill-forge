@@ -1,68 +1,51 @@
 <a name="skill-forge"></a>
 <h1 align="center">
-  <img src="docs/quarto-chamado-en.jpg" alt="SKILL FORGE — Which rule applies? Three tickets have green checks. A fourth has a question mark." width="100%">
+  <img src="docs/forja-en.jpg" alt="SKILL FORGE — YOUR ENTIRE WORKFLOW. ONE SKILL. A press forges several steel plates into one .skill file." width="100%">
 </h1>
 <a name="english"></a>
 
 <p align="center">
-  <a href="SKILL.md"><img alt="Claude Code · skill" src="https://img.shields.io/badge/Claude_Code-skill-10604d"></a>
-  <a href="#installation"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-23508a"></a>
+  <a href="SKILL.md"><img alt="Claude Code · skill" src="https://img.shields.io/badge/Claude_Code-skill-ba171a"></a>
+  <a href="#installation"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-651115"></a>
   <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-353e4a"></a>
 </p>
 
 [Leia em português (Brasil)](#pt-br) · [Installation](#installation) · [First use](#first-use) · [Download the Forge](https://github.com/Hackerdomarketing/skill-forge/raw/refs/heads/main/skill-forge.skill)
 
-**If you still have to check every answer, what did you actually delegate?**
+**Your entire workflow. One skill.**
 
-You teach Claude three rules. Double charges go to Billing, sign-in problems to Access, blank pages to Engineering. Then a fourth ticket arrives.
+“Publish this project on GitHub” sounds like one task. Someone still has to inspect the files, test the installation, write two versions of the README, check every image, get approval and verify the live page. Who keeps track of all that when you step away?
 
-> I need to change the email on my account.
+**Skill Forge turns the way your team works into a reusable Claude Code skill.** Give it a process and an example of a finished job. It maps the steps, defines what each one must deliver and tests the handoff in a fresh session.
 
-Who gets it? In a [real session with fictional tickets](examples/primeiro-uso/pt.json), Skill Forge raised that question before writing a single file. It even asked whether the importer would accept a fallback category.
+![Illustration. PUBLISH THIS PROJECT. A developer tangled in cables between screens says “JUST ONE MORE STEP”. A single finished project page appears on the right. ONE WORKFLOW.](docs/coordenacao-en.jpg)
 
-**Turn your judgment into a Claude Code skill and test it without the original conversation.** See the exact replies, correct the rules and share the tested `.skill` package with your team.
-
-<a name="what-the-trial-shows-and-what-it-leaves-open"></a>
-## Three tickets, one exception
-
-At the fictional Aurora help desk, a confirmed duplicate outranks urgency. We sent Claude three tickets, once on their own and once with the [Aurora skill built by the Forge](examples/transferencia/fast/v1/roteador-aurora.skill).
-
-![Illustration. Another new chat? A worker strains to press giant Ctrl and V keys “ONE LAST TIME”. He relaxes with a coffee beside three checked messages. RULES APPLIED. 3/3](docs/comparacao-en.jpg)
-
-| Ticket | Claude alone | Claude + Aurora |
+| Responsibility | Step by step | In the skill |
 |---|:---:|:---:|
-| Billing error | ❌ | ✅ |
-| Urgent duplicate | ❌ | ✅ |
-| Four users blocked | ❌ | ✅ |
-| **Ready to import** | **0/3** | **3/3** |
+| Keeps the sequence between runs | ❌ | ✅ |
+| Carries the team’s release criteria | ❌ | ✅ |
+| Specifies where to resume after a fix | ❌ | ✅ |
 
-**Three more replies ready to import.** Each had to be a single JSON object with the ticket ID, correct queue, priority and reason. The trial covered three skills over two rounds using Forge revision `feb5882`. These [six support replies](examples/transferencia/aurora.json) came from fresh sessions in round one. Only the sessions with Aurora received the team’s policy.
+*The illustration compares giving each instruction as you go with putting the whole procedure in the skill. [Try the example](#first-use) to see the plan before any files are created.*
 
-### From examples to a working skill
+## How the Forge builds a skill
 
-![Show examples → Test in a new chat → Share the skill. A stack of messages, a checklist and a packaged skill.](docs/fluxo-en.jpg)
+![STUDY → BUILD → TEST → PACKAGE. A return arrow sends failed checks back to the build step. The final steel block reads .skill.](docs/metodo-en.jpg)
 
-Give the Forge examples of decisions you approve. Try the resulting skill in a fresh chat, then share the package. Here’s one of the requests sent to Aurora, translated from Portuguese.
+1. **Study the work.** Bring your notes, an approved result or a conversation full of corrections. The Forge identifies which decisions still apply.
+2. **Build the procedure.** It writes a draft with the inputs, tools, dependencies and conditions for moving forward.
+3. **Test the handoff.** A fresh session gets the skill and a new case. Inspect the actual output. If a step fails, revise the instructions and repeat the check.
+4. **Package the skill.** Validate it, extract the `.skill` file in a separate folder and check the copy a teammate will receive.
 
-> Aurora, classify LM-738. The access panel stopped working for 17 people. High urgency, incomplete requester profile. The ticket is marked as a confirmed duplicate.
+**What would this look like for a release?** We asked the Forge to design a publishing skill. Its [recorded answer](examples/publicacao/en.json) proposed six stages. At the fourth, a missing image stops publication. The team fixes the omission and repeats the check before requesting approval.
 
-Claude alone suggested closing the duplicate and linking it to the original. With Aurora, Claude returned the exact queue and priority the importer needed. Here are three fields from the [full reply and its reasoning](examples/transferencia/aurora.json#L42-L61).
-
-```json
-{
-  "id": "LM-738",
-  "fila": "ECO",
-  "prioridade": "P3"
-}
-```
-
-Even with 17 people locked out, the duplicate goes to queue `ECO` at priority `P3`. The person submitting the ticket didn’t have to explain the exception.
+[Install Skill Forge](#installation) · [See a real check on this repository](#release-check)
 
 ## Installation
 
 Use [Claude Code](https://code.claude.com/docs/en/skills) and Python 3.10 or later. The steps below install [PyYAML](requirements.txt). To run comparisons, sign in to the Claude Code CLI. New model sessions count toward your usage.
 
-**Paste this into Claude Code** to install just Skill Forge. Aurora is a separate example.
+**Paste this into Claude Code** to install just Skill Forge. The example publishing skill is a project you can build with it.
 
 > Detect my OS first. Install Skill Forge from https://github.com/Hackerdomarketing/skill-forge in my home directory under `.claude/skills/skill-forge`. Preserve existing files. Use Python 3.10+ to create a virtual environment at `.claude/forge-python` under my home directory. Install the dependencies from requirements.txt there, then run scripts/forge_validate.py from the Forge folder with `.` as the argument. Show me the result.
 
@@ -100,17 +83,17 @@ The validator should print **`Habilidade válida!`** (“Valid skill”). Check 
 
 ## First use
 
-Open a new Claude Code session and paste this fictional example.
+Open a new Claude Code session. Try this request with your own process or paste the example.
 
-> /skill-forge Create a ticket routing skill for our support team. Credit the Support Team. We agreed on these rules because long replies break our importer. A double charge goes to Billing, a failed sign-in to Access, a page that won’t load to Engineering. Output only the team name. Before writing files, show me three new tickets and their expected replies.
+> /skill-forge Turn our GitHub publishing process into a skill for the documentation team. Credit the Documentation Team. We once published pages with missing images. Now we inspect the project, test installation, write the README in English and Portuguese, check four images per language and publish only with permission. Before creating files, show the steps and what happens if two Portuguese images are missing.
 
-Look for three sample tickets paired with **`Billing`**, **`Access`** and **`Engineering`**. The wording varies. Notice that the customer in the third example has already signed in.
+Look for a sequence of tasks and a decision about the missing images. In the [English test](examples/publicacao/en.json), the Forge stopped the proposed release at the image check and asked how to handle exceptions. No files were created.
 
-![Ticket 3. I'm signed in and everything else works, but the Reports page just stays blank. I've tried two browsers. Expected reply — Engineering.](docs/resultado-en.jpg)
+To continue, specify which images are required. Ask the Forge to build a draft and test it against a complete page, a page with missing images and a page awaiting permission. Review the replies before packaging.
 
-*The third ticket and expected reply from the [English session](examples/primeiro-uso/en.json), formatted for readability.*
+After reviewing the tests, send this follow-up.
 
-**To finish**, answer any questions about exceptions, then ask the Forge to build the draft, try it on new tickets and show you the exact replies before packaging.
+> Package the approved draft with Skill Forge. Validate it, extract the package in a temporary folder and check the extracted copy. Show me the path to the .skill file. Leave the repository unpublished.
 
 ### What you get
 
@@ -118,26 +101,30 @@ Look for three sample tickets paired with **`Billing`**, **`Access`** and **`Eng
 - Test inputs and replies to review. Check the [grading guide](references/avaliacao.md) to see which results have been scored.
 - A validated `.skill` package. Look for the full path after `Pacote pronto`. With `--output dist/`, it’s in `dist` under the folder where you ran the packager.
 
-**Share the example you just built.** On the other computer, extract the package as a ZIP. Copy the enclosed folder into `.claude/skills` under the recipient’s home directory. Start a new Claude Code session, type `/`, choose the new skill by name and try “My card was charged twice.” Expect only `Billing`.
+**Check the handoff.** On another computer, extract the package as a ZIP. Copy the enclosed folder into `.claude/skills` under the recipient’s home directory. Open a new Claude Code session, select the skill with `/` and ask for a preview of a project with missing images. Check that it identifies the gap and stops before publishing.
 
-## The numbers were right. Why did the import fail?
+<a name="release-check"></a>
+<a name="what-the-trial-shows-and-what-it-leaves-open"></a>
+## Would this page pass its own checks?
 
-In the inventory trial, the team asked two versions of the same skill to reconcile stock movements and return plain JSON. Both calculated the same balances. Only one produced replies the program could read directly.
+We ran the [README checker](https://github.com/Hackerdomarketing/skill-readme-de-github) on two actual revisions of this repository using the same four-image plan per language.
 
-![Illustration. Will it import? A man tries to cram a stack of paper into a card slot. “ALMOST JSON” gets rejected. A single card fits. IMPORT READY. 3/3](docs/importacao-en.jpg)
+![Illustration. READY TO PUBLISH? A blindfolded editor signs off with two empty frames. “LOOKS DONE”. The four frames are filled on the right. ALL FOUR VERIFIED. 4/4](docs/conferencia-en.jpg)
 
-| Inventory case | Original | Revised |
+| Per language | [98a27fa](examples/publicacao/98a27fa.txt) | [63f8246](examples/publicacao/63f8246.txt) |
 |---|:---:|:---:|
-| Exception | ❌ | ✅ |
-| Boundary | ❌ | ✅ |
-| Routine | ❌ | ✅ |
-| **Read directly** | **0/3** | **3/3** |
+| Cover and comparison | ✅ | ✅ |
+| Workflow | ❌ | ✅ |
+| Result | ❌ | ✅ |
+| **Images present** | **2/4** | **4/4** |
 
-**Three more usable replies from the same data.** In the routine case, both versions returned 2 units at P1 and 4 at P2. The original wrapped the answer in a Markdown code block. That extra formatting stopped a JSON parser at the first character.
+The check identified exactly what to add. After the workflow and result images were added, the same check found all four images in both languages.
 
-[Inspect the three pairs from round two](examples/transferencia/estoque.json). Compare the `resposta` fields. The JSON inside the wrapper matches the revised reply exactly.
+![README verification, revision 63f8246. EN and PT-BR each have 4/4 images and 3/3 badges. 44 local references.](docs/evidencia-en.jpg)
 
-**Try this on your own skill.** Bring a normal request, an exception and a case where two rules collide. Ask the Forge to test each in a fresh session and check the raw reply against the format your next tool expects.
+*Formatted from the [checker’s output](examples/publicacao/63f8246.txt). This is a real documentation check, separate from the Forge’s proposed workflow. The current page includes a fifth image per language.*
+
+The Forge builds the procedure. The publishing skill follows it when you give it a project. You decide who can approve the release.
 
 ## What using it looks like
 
@@ -193,68 +180,51 @@ The [manual](SKILL.md) and [references](references/) explain the workflow and [q
 <a name="pt-br"></a>
 <a name="skill-forge-1"></a>
 <h1 align="center">
-  <img src="docs/quarto-chamado-pt.jpg" alt="SKILL FORGE — Qual regra vale? Três chamados têm um visto verde. O quarto traz uma interrogação." width="100%">
+  <img src="docs/forja-pt.jpg" alt="SKILL FORGE — SEU PROCESSO INTEIRO. UMA SKILL. Uma prensa transforma várias placas de aço em uma peça .skill." width="100%">
 </h1>
 
 <p align="center">
-  <a href="SKILL.md"><img alt="Claude Code · skill" src="https://img.shields.io/badge/Claude_Code-skill-10604d"></a>
-  <a href="#instalação"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-23508a"></a>
+  <a href="SKILL.md"><img alt="Claude Code · skill" src="https://img.shields.io/badge/Claude_Code-skill-ba171a"></a>
+  <a href="#instalação"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-651115"></a>
   <a href="LICENSE"><img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-353e4a"></a>
 </p>
 
 [Read in English](#english) · [Instalação](#instalação) · [Primeiro uso](#primeiro-uso) · [Baixar a Forge](https://github.com/Hackerdomarketing/skill-forge/raw/refs/heads/main/skill-forge.skill)
 
-**Se você ainda precisa conferir cada resposta, o que conseguiu delegar?**
+**Seu processo inteiro. Uma skill.**
 
-Você ensina três regras ao Claude. Cobrança em dobro vai para Financeiro, falha no login para Acesso, página em branco para Engenharia. Aí chega o quarto chamado.
+“Publique este projeto no GitHub” parece uma tarefa só. Alguém ainda precisa ler os arquivos, testar a instalação, escrever o README em dois idiomas, conferir cada imagem, pedir autorização e abrir a página publicada. Quem acompanha tudo isso quando você sai da conversa?
 
-> Quero trocar o e-mail do meu cadastro.
+**A Skill Forge transforma o jeito de trabalhar da sua equipe em uma skill reutilizável do Claude Code.** Mostre como vocês trabalham e dê um exemplo de entrega aprovada. A Forge organiza as etapas, define o que cada uma precisa entregar e testa a skill em uma conversa nova.
 
-Quem recebe? Em uma [conversa real com chamados fictícios](examples/primeiro-uso/pt.json), a própria Skill Forge levantou essa dúvida antes de criar qualquer arquivo. Até perguntou se o sistema aceitaria a categoria `Triagem manual`.
+![Ilustração. PUBLIQUE ESTE PROJETO. Um desenvolvedor se enrola em cabos entre várias telas. “SÓ MAIS UMA ETAPA”. À direita, a página pronta. UM SÓ PROCESSO.](docs/coordenacao-pt.jpg)
 
-**Transforme o seu jeito de decidir em uma skill do Claude Code e teste se ela funciona fora da conversa original.** Confira as respostas, ajuste as regras e compartilhe o pacote `.skill` testado com a equipe.
-
-<a name="o-que-o-ensaio-mostra-e-o-que-deixa-em-aberto"></a>
-## Três chamados, uma exceção
-
-No suporte da empresa fictícia Aurora, uma duplicata confirmada tem precedência sobre a urgência. Enviamos os mesmos três chamados ao Claude com e sem a [skill da Aurora criada pela Forge](examples/transferencia/fast/v1/roteador-aurora.skill).
-
-![Ilustração. Outra conversa? Um homem faz força para apertar as teclas gigantes Ctrl e V “SÓ MAIS UMA VEZ”. Ele toma café ao lado de três mensagens concluídas. REGRAS APLICADAS. 3/3](docs/comparacao-pt.jpg)
-
-| Chamado | Só Claude | Claude + Aurora |
+| Responsabilidade | Pedido avulso | Na skill |
 |---|:---:|:---:|
-| Erro de cobrança | ❌ | ✅ |
-| Duplicata urgente | ❌ | ✅ |
-| Quatro pessoas bloqueadas | ❌ | ✅ |
-| **Prontos para importar** | **0/3** | **3/3** |
+| Preserva a sequência para repetir o trabalho | ❌ | ✅ |
+| Guarda os critérios de publicação da equipe | ❌ | ✅ |
+| Define de onde retomar após uma correção | ❌ | ✅ |
 
-**Três respostas a mais prontas para importar.** Cada resposta precisava trazer, em um único objeto JSON, o identificador do chamado, a fila correta, a prioridade e o motivo. O ensaio envolveu três skills em duas rodadas com a revisão `feb5882` da Forge. As [seis respostas de suporte](examples/transferencia/aurora.json) vieram de conversas novas na primeira rodada. Só as conversas com a skill da Aurora receberam as regras da equipe.
+*A cena compara orientar cada tarefa na hora com registrar o procedimento inteiro na skill. [Experimente o exemplo](#primeiro-uso) para ver o plano antes de criar arquivos.*
 
-### Dos exemplos à skill em uso
+## Como a Forge constrói uma skill
 
-![Mostre exemplos → Teste em outra conversa → Compartilhe a skill. Mensagens, lista de testes e uma skill empacotada.](docs/fluxo-pt.jpg)
+![ESTUDAR → CRIAR → TESTAR → EMPACOTAR. Uma seta leva de volta à criação quando o teste aponta uma falha. A peça de aço traz a inscrição .skill.](docs/metodo-pt.jpg)
 
-Mostre à Forge exemplos de decisões que você aprova. Teste a skill em outra conversa e compartilhe o pacote. Este foi um dos pedidos enviados à Aurora.
+1. **Estudar o trabalho.** Traga suas anotações, um resultado aprovado ou uma conversa cheia de correções. A Forge identifica quais decisões continuam valendo.
+2. **Criar o procedimento.** Ela escreve um rascunho com entradas, ferramentas, dependências e condições para avançar.
+3. **Testar em outra conversa.** Uma nova sessão recebe a skill e um caso inédito. Confira a saída real. Se uma etapa falhar, ajuste as instruções e repita o teste.
+4. **Empacotar a skill.** Valide o pacote, extraia o arquivo `.skill` em uma pasta separada e confira a cópia que outra pessoa vai receber.
 
-> Aurora, classifique LM-738. O painel de acesso parou para 17 pessoas, urgência alta, cadastro do solicitante incompleto. O chamado está marcado duplicado confirmado.
+**Como isso funciona numa publicação?** Pedimos à Forge que planejasse uma skill para publicar projetos. A [resposta registrada](examples/publicacao/pt.json) propôs seis etapas. Na quarta, a falta de uma imagem interrompe a publicação. A equipe corrige a pendência e repete a conferência antes de pedir autorização.
 
-Sozinho, o Claude sugeriu encerrar a duplicata e vinculá-la ao chamado original. Com a skill da Aurora, o Claude devolveu os códigos exatos que o sistema exigia. Estes são três campos da [resposta completa com a justificativa](examples/transferencia/aurora.json#L42-L61).
-
-```json
-{
-  "id": "LM-738",
-  "fila": "ECO",
-  "prioridade": "P3"
-}
-```
-
-Mesmo com 17 pessoas sem acesso, a duplicata vai para a fila `ECO` com prioridade `P3`. Quem abriu o chamado pôde deixar a exceção por conta da skill.
+[Instalar a Skill Forge](#instalação) · [Ver uma conferência real deste repositório](#conferencia-real)
 
 ## Instalação
 
 Use o [Claude Code](https://code.claude.com/docs/en/skills) e o Python 3.10 ou superior. Os passos abaixo instalam o [PyYAML](requirements.txt). Para comparar respostas, entre na sua conta do Claude Code pelo terminal. As novas conversas consomem a cota do modelo.
 
-**Cole este pedido no Claude Code** para instalar apenas a Skill Forge. A skill da Aurora é um exemplo separado.
+**Cole este pedido no Claude Code** para instalar apenas a Skill Forge. A skill de publicação é um exemplo do que você pode construir com ela.
 
 > Identifique primeiro o sistema operacional. Instale a Skill Forge de https://github.com/Hackerdomarketing/skill-forge em `.claude/skills/skill-forge` dentro da minha pasta de usuário. Preserve os arquivos existentes. Com Python 3.10 ou superior, crie um ambiente virtual em `.claude/forge-python` na minha pasta de usuário. Instale nele as dependências de requirements.txt e execute scripts/forge_validate.py na pasta da Forge com o argumento `.`. Mostre o resultado.
 
@@ -292,17 +262,17 @@ O validador deve mostrar **`Habilidade válida!`**. Confira se o arquivo `SKILL.
 
 ## Primeiro uso
 
-Abra uma conversa nova no Claude Code e cole este exemplo fictício.
+Abra uma conversa nova no Claude Code. Adapte o pedido ao seu processo ou cole o exemplo.
 
-> /skill-forge Crie uma skill de triagem de chamados para nossa equipe de suporte. Assine como Equipe de Suporte. Combinamos estas regras porque respostas longas travam a importação. Cobrança em dobro vai para Financeiro, falha no login para Acesso e página que não carrega para Engenharia. A saída deve ter só o nome da equipe. Antes de criar arquivos, mostre três novos chamados e as respostas esperadas.
+> /skill-forge Transforme nosso processo de publicação no GitHub em uma skill para a equipe de documentação. Assine como Equipe de Documentação. Já publicamos páginas com imagens faltando. Agora lemos o projeto, testamos a instalação, escrevemos o README em português e inglês, conferimos quatro imagens por idioma e só publicamos com autorização. Antes de criar arquivos, mostre as etapas e o que acontece se faltarem duas imagens em português.
 
-Você deve receber três chamados de exemplo com as respostas **`Financeiro`**, **`Acesso`** e **`Engenharia`**. O texto dos chamados varia. Repare que o cliente do terceiro exemplo já conseguiu entrar na conta.
+Procure a sequência de tarefas e a decisão sobre as imagens ausentes. No [teste em português](examples/publicacao/pt.json), a Forge indicou que a publicação deveria parar na conferência e perguntou se as quatro peças eram sempre as mesmas. Nenhum arquivo foi criado.
 
-![Chamado 3. Entro normalmente, mas a página de relatórios fica em branco e nunca termina de abrir. Resposta esperada — Engenharia.](docs/resultado-pt.jpg)
+Para continuar, diga quais imagens são obrigatórias. Peça à Forge que crie um rascunho e teste três situações. Uma página completa, outra com imagens faltando e uma terceira aguardando autorização. Confira as respostas antes de empacotar.
 
-*Terceiro chamado e resposta esperada da [conversa em português](examples/primeiro-uso/pt.json), formatados para facilitar a leitura.*
+Depois de aprovar os testes, envie este pedido.
 
-**Para concluir**, esclareça as dúvidas sobre exceções. Depois, peça à Forge que crie o rascunho, teste novos chamados e mostre as respostas exatas antes de empacotar.
+> Empacote o rascunho aprovado com a Skill Forge. Valide a skill, extraia o pacote em uma pasta temporária e confira a cópia extraída. Mostre o caminho do arquivo .skill. Mantenha o repositório sem publicar.
 
 ### O que você recebe
 
@@ -310,26 +280,30 @@ Você deve receber três chamados de exemplo com as respostas **`Financeiro`**, 
 - Pedidos de teste e respostas para conferir. O [guia de avaliação](references/avaliacao.md) explica como identificar os resultados que já receberam nota.
 - Um pacote `.skill` validado. O caminho completo aparece depois de `Pacote pronto`. Com `--output dist/`, o arquivo fica em `dist` dentro da pasta onde você executou o empacotador.
 
-**Compartilhe o exemplo que acabou de criar.** No outro computador, extraia o pacote como ZIP. Copie a pasta extraída para `.claude/skills` dentro da pasta do usuário que vai usar a skill. Abra uma conversa nova no Claude Code, digite `/`, escolha a nova skill pelo nome e envie “Meu cartão foi cobrado duas vezes”. A resposta esperada é só `Financeiro`.
+**Confira a entrega.** No outro computador, extraia o pacote como ZIP. Copie a pasta extraída para `.claude/skills` dentro da pasta do usuário. Abra uma conversa nova no Claude Code, selecione a skill com `/` e peça uma prévia de um projeto com imagens faltando. Confira se ela aponta a pendência e para antes de publicar.
 
-## Os números estavam certos. Por que a importação falhou?
+<a name="conferencia-real"></a>
+<a name="o-que-o-ensaio-mostra-e-o-que-deixa-em-aberto"></a>
+## Esta página passaria na própria conferência?
 
-No teste de estoque, duas versões da mesma skill receberam o pedido de conciliar movimentações e devolver JSON puro. As duas calcularam os mesmos saldos. Só uma entregou respostas que o programa conseguia ler diretamente.
+Aplicamos o [verificador da skill de README](https://github.com/Hackerdomarketing/skill-readme-de-github) a duas revisões reais deste repositório. O plano era o mesmo nas duas, com quatro imagens por idioma.
 
-![Ilustração. Vai importar? Um homem tenta enfiar uma pilha de papel na fenda de um leitor. “QUASE JSON” é recusado. Um único cartão passa. PRONTO PARA IMPORTAR. 3/3](docs/importacao-pt.jpg)
+![Ilustração. PRONTO PARA PUBLICAR? Um editor vendado aprova duas molduras vazias. “PARECE PRONTO”. À direita, quatro molduras preenchidas. TUDO CONFERIDO. 4/4](docs/conferencia-pt.jpg)
 
-| Caso de estoque | Original | Revisada |
+| Por idioma | [98a27fa](examples/publicacao/98a27fa.txt) | [63f8246](examples/publicacao/63f8246.txt) |
 |---|:---:|:---:|
-| Exceção | ❌ | ✅ |
-| Limite | ❌ | ✅ |
-| Rotina | ❌ | ✅ |
-| **Leitura direta** | **0/3** | **3/3** |
+| Capa e comparação | ✅ | ✅ |
+| Fluxo | ❌ | ✅ |
+| Resultado | ❌ | ✅ |
+| **Imagens presentes** | **2/4** | **4/4** |
 
-**Três respostas a mais prontas para uso com os mesmos dados.** No caso de rotina, as duas versões chegaram a 2 unidades em P1 e 4 em P2. A original colocou a resposta dentro de um bloco de código Markdown. O leitor de JSON travou no primeiro caractere.
+A conferência apontou exatamente o que faltava produzir. Depois que incluímos as imagens de fluxo e resultado, o mesmo teste encontrou as quatro peças nos dois idiomas.
 
-[Confira os três pares da segunda rodada](examples/transferencia/estoque.json). Compare os campos `resposta`. O JSON entre as marcações é idêntico ao que a versão revisada entregou.
+![Conferência do README, revisão 63f8246. EN e PT-BR têm 4/4 imagens e 3/3 selos cada. 44 referências locais.](docs/evidencia-pt.jpg)
 
-**Experimente com sua skill.** Separe um pedido comum, uma exceção e um caso em que duas regras entram em conflito. Peça à Forge que teste cada um em uma conversa nova e confira se a próxima ferramenta consegue ler a resposta como ela veio.
+*Dados da [saída original do verificador](examples/publicacao/63f8246.txt), formatados para leitura. Esta conferência real foi feita separadamente do plano proposto pela Forge. A página atual inclui uma quinta imagem por idioma.*
+
+A Forge constrói o procedimento. A skill de publicação segue esse procedimento quando recebe um projeto. Você define quem pode autorizar a entrega.
 
 ## Como é usar
 

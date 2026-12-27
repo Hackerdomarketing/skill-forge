@@ -1,0 +1,4 @@
+44 ocorrência(s) de destinos locais simples conferida(s).
+en: imagens 4/4, selos 3/3.
+pt: imagens 4/4, selos 3/3.
+Estrutura conferida. Confirme a prova, as imagens, os selos e a página renderizada.
