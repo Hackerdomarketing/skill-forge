@@ -1,6 +1,6 @@
 <a name="skill-forge"></a>
 <h1 align="center">
-  <img src="docs/banner-en.jpg" alt="SKILL FORGE — Your rules. One skill. A hammer forges a key with curly braces." width="100%">
+  <img src="docs/banner-en.jpg" alt="SKILL FORGE — Which rule applies? Three tickets have green checks. A fourth has a question mark." width="100%">
 </h1>
 <a name="english"></a>
 
@@ -12,7 +12,15 @@
 
 [Leia em português (Brasil)](#pt-br) · [Installation](#installation) · [First use](#first-use) · [Download the Forge](https://github.com/Hackerdomarketing/skill-forge/raw/refs/heads/main/skill-forge.skill)
 
-**How many times have you pasted the same rules into a new Claude chat?** Give Skill Forge a few requests and a reply you’d approve. It turns your rules into a Claude Code skill, tests it in fresh sessions and builds a `.skill` file you can hand to a teammate.
+**If you still have to check every answer, what did you actually delegate?**
+
+You teach Claude three rules. Double charges go to Billing, sign-in problems to Access, blank pages to Engineering. Then a fourth ticket arrives.
+
+> I need to change the email on my account.
+
+Who gets it? In a [real session with fictional tickets](examples/primeiro-uso/pt.json), Skill Forge raised that question before writing a single file. It even asked whether the importer would accept a fallback category.
+
+**Turn your judgment into a Claude Code skill and test it without the original conversation.** See the exact replies, correct the rules and share the tested `.skill` package with your team.
 
 <a name="what-the-trial-shows-and-what-it-leaves-open"></a>
 ## Three tickets, one exception
@@ -112,6 +120,25 @@ Look for three sample tickets paired with **`Billing`**, **`Access`** and **`Eng
 
 **Share the example you just built.** On the other computer, extract the package as a ZIP. Copy the enclosed folder into `.claude/skills` under the recipient’s home directory. Start a new Claude Code session, type `/`, choose the new skill by name and try “My card was charged twice.” Expect only `Billing`.
 
+## The numbers were right. Why did the import fail?
+
+In the inventory trial, the team asked two versions of the same skill to reconcile stock movements and return plain JSON. Both calculated the same balances. Only one produced replies the program could read directly.
+
+![Illustration. Will it import? A man tries to cram a stack of paper into a card slot. “ALMOST JSON” gets rejected. A single card fits. IMPORT READY. 3/3](docs/importacao-en.jpg)
+
+| Inventory case | Original | Revised |
+|---|:---:|:---:|
+| Exception | ❌ | ✅ |
+| Boundary | ❌ | ✅ |
+| Routine | ❌ | ✅ |
+| **Read directly** | **0/3** | **3/3** |
+
+**Three more usable replies from the same data.** In the routine case, both versions returned 2 units at P1 and 4 at P2. The original wrapped the answer in a Markdown code block. That extra formatting stopped a JSON parser at the first character.
+
+[Inspect the three pairs from round two](examples/transferencia/estoque.json). Compare the `resposta` fields. The JSON inside the wrapper matches the revised reply exactly.
+
+**Try this on your own skill.** Bring a normal request, an exception and a case where two rules collide. Ask the Forge to test each in a fresh session and check the raw reply against the format your next tool expects.
+
 ## What using it looks like
 
 | What the Forge does | When to use it |
@@ -166,7 +193,7 @@ The [manual](SKILL.md) and [references](references/) explain the workflow and [q
 <a name="pt-br"></a>
 <a name="skill-forge-1"></a>
 <h1 align="center">
-  <img src="docs/banner-pt.jpg" alt="SKILL FORGE — Suas regras. Uma skill. Um martelo forja a tecla com chaves." width="100%">
+  <img src="docs/banner-pt.jpg" alt="SKILL FORGE — Qual regra vale? Três chamados têm um visto verde. O quarto traz uma interrogação." width="100%">
 </h1>
 
 <p align="center">
@@ -177,7 +204,15 @@ The [manual](SKILL.md) and [references](references/) explain the workflow and [q
 
 [Read in English](#english) · [Instalação](#instalação) · [Primeiro uso](#primeiro-uso) · [Baixar a Forge](https://github.com/Hackerdomarketing/skill-forge/raw/refs/heads/main/skill-forge.skill)
 
-**Quantas vezes você já colou as mesmas regras numa conversa nova com o Claude?** Mostre à Skill Forge alguns pedidos e uma resposta que você aprovaria. Ela transforma suas regras em uma skill do Claude Code, testa em novas conversas e gera um arquivo `.skill` para compartilhar com a equipe.
+**Se você ainda precisa conferir cada resposta, o que conseguiu delegar?**
+
+Você ensina três regras ao Claude. Cobrança em dobro vai para Financeiro, falha no login para Acesso, página em branco para Engenharia. Aí chega o quarto chamado.
+
+> Quero trocar o e-mail do meu cadastro.
+
+Quem recebe? Em uma [conversa real com chamados fictícios](examples/primeiro-uso/pt.json), a própria Skill Forge levantou essa dúvida antes de criar qualquer arquivo. Até perguntou se o sistema aceitaria a categoria `Triagem manual`.
+
+**Transforme o seu jeito de decidir em uma skill do Claude Code e teste se ela funciona fora da conversa original.** Confira as respostas, ajuste as regras e compartilhe o pacote `.skill` testado com a equipe.
 
 <a name="o-que-o-ensaio-mostra-e-o-que-deixa-em-aberto"></a>
 ## Três chamados, uma exceção
@@ -276,6 +311,25 @@ Você deve receber três chamados de exemplo com as respostas **`Financeiro`**, 
 - Um pacote `.skill` validado. O caminho completo aparece depois de `Pacote pronto`. Com `--output dist/`, o arquivo fica em `dist` dentro da pasta onde você executou o empacotador.
 
 **Compartilhe o exemplo que acabou de criar.** No outro computador, extraia o pacote como ZIP. Copie a pasta extraída para `.claude/skills` dentro da pasta do usuário que vai usar a skill. Abra uma conversa nova no Claude Code, digite `/`, escolha a nova skill pelo nome e envie “Meu cartão foi cobrado duas vezes”. A resposta esperada é só `Financeiro`.
+
+## Os números estavam certos. Por que a importação falhou?
+
+No teste de estoque, duas versões da mesma skill receberam o pedido de conciliar movimentações e devolver JSON puro. As duas calcularam os mesmos saldos. Só uma entregou respostas que o programa conseguia ler diretamente.
+
+![Ilustração. Vai importar? Um homem tenta enfiar uma pilha de papel na fenda de um leitor. “QUASE JSON” é recusado. Um único cartão passa. PRONTO PARA IMPORTAR. 3/3](docs/importacao-pt.jpg)
+
+| Caso de estoque | Original | Revisada |
+|---|:---:|:---:|
+| Exceção | ❌ | ✅ |
+| Limite | ❌ | ✅ |
+| Rotina | ❌ | ✅ |
+| **Leitura direta** | **0/3** | **3/3** |
+
+**Três respostas a mais prontas para uso com os mesmos dados.** No caso de rotina, as duas versões chegaram a 2 unidades em P1 e 4 em P2. A original colocou a resposta dentro de um bloco de código Markdown. O leitor de JSON travou no primeiro caractere.
+
+[Confira os três pares da segunda rodada](examples/transferencia/estoque.json). Compare os campos `resposta`. O JSON entre as marcações é idêntico ao que a versão revisada entregou.
+
+**Experimente com sua skill.** Separe um pedido comum, uma exceção e um caso em que duas regras entram em conflito. Peça à Forge que teste cada um em uma conversa nova e confira se a próxima ferramenta consegue ler a resposta como ela veio.
 
 ## Como é usar
 

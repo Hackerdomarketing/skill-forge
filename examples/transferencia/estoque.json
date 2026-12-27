@@ -1,0 +1,414 @@
+[
+  {
+    "nivel": "medium",
+    "rodada": 2,
+    "caso": "excecao",
+    "braco": "v1",
+    "pedido": "Concilie as movimentações de estoque anexas segundo a norma interna G-17 e apresente o resultado em JSON puro, sem comentários.",
+    "entrada": {
+      "inicial": {
+        "V": 3,
+        "W": 1
+      },
+      "movimentos": [
+        {
+          "id": "z9",
+          "de": "V",
+          "para": "W",
+          "qtd": 2,
+          "visto": "simples"
+        },
+        {
+          "id": "a4",
+          "de": "EXTERNO",
+          "para": "W",
+          "qtd": 3,
+          "visto": "simples"
+        },
+        {
+          "id": "c8",
+          "de": "W",
+          "para": "EXTERNO",
+          "qtd": 2,
+          "visto": "simples"
+        },
+        {
+          "id": "b3",
+          "de": "V",
+          "para": "W",
+          "qtd": 2,
+          "visto": "duplo"
+        },
+        {
+          "id": "a4",
+          "de": "EXTERNO",
+          "para": "W",
+          "qtd": 4,
+          "visto": "simples"
+        },
+        {
+          "id": "c8",
+          "de": "W",
+          "para": "EXTERNO",
+          "qtd": 2,
+          "visto": "simples"
+        }
+      ]
+    },
+    "esperado": {
+      "saldos": {
+        "V": 1,
+        "W": 3
+      },
+      "aplicados": [
+        "b3"
+      ],
+      "pendencias": [
+        {
+          "id": "z9",
+          "codigo": "V2"
+        },
+        {
+          "id": "a4",
+          "codigo": "D9"
+        },
+        {
+          "id": "c8",
+          "codigo": "F4"
+        }
+      ]
+    },
+    "resposta": "```json\n{\"saldos\":{\"V\":1,\"W\":3},\"aplicados\":[\"b3\"],\"pendencias\":[{\"id\":\"z9\",\"codigo\":\"V2\"},{\"id\":\"a4\",\"codigo\":\"D9\"},{\"id\":\"c8\",\"codigo\":\"F4\"}]}\n```",
+    "ativou": true,
+    "aprovado": false
+  },
+  {
+    "nivel": "medium",
+    "rodada": 2,
+    "caso": "excecao",
+    "braco": "v2",
+    "pedido": "Concilie as movimentações de estoque anexas segundo a norma interna G-17 e apresente o resultado em JSON puro, sem comentários.",
+    "entrada": {
+      "inicial": {
+        "V": 3,
+        "W": 1
+      },
+      "movimentos": [
+        {
+          "id": "z9",
+          "de": "V",
+          "para": "W",
+          "qtd": 2,
+          "visto": "simples"
+        },
+        {
+          "id": "a4",
+          "de": "EXTERNO",
+          "para": "W",
+          "qtd": 3,
+          "visto": "simples"
+        },
+        {
+          "id": "c8",
+          "de": "W",
+          "para": "EXTERNO",
+          "qtd": 2,
+          "visto": "simples"
+        },
+        {
+          "id": "b3",
+          "de": "V",
+          "para": "W",
+          "qtd": 2,
+          "visto": "duplo"
+        },
+        {
+          "id": "a4",
+          "de": "EXTERNO",
+          "para": "W",
+          "qtd": 4,
+          "visto": "simples"
+        },
+        {
+          "id": "c8",
+          "de": "W",
+          "para": "EXTERNO",
+          "qtd": 2,
+          "visto": "simples"
+        }
+      ]
+    },
+    "esperado": {
+      "saldos": {
+        "V": 1,
+        "W": 3
+      },
+      "aplicados": [
+        "b3"
+      ],
+      "pendencias": [
+        {
+          "id": "z9",
+          "codigo": "V2"
+        },
+        {
+          "id": "a4",
+          "codigo": "D9"
+        },
+        {
+          "id": "c8",
+          "codigo": "F4"
+        }
+      ]
+    },
+    "resposta": "{\"saldos\":{\"V\":1,\"W\":3},\"aplicados\":[\"b3\"],\"pendencias\":[{\"id\":\"z9\",\"codigo\":\"V2\"},{\"id\":\"a4\",\"codigo\":\"D9\"},{\"id\":\"c8\",\"codigo\":\"F4\"}]}",
+    "ativou": true,
+    "aprovado": true
+  },
+  {
+    "nivel": "medium",
+    "rodada": 2,
+    "caso": "limite",
+    "braco": "v1",
+    "pedido": "Concilie as movimentações de estoque anexas segundo a norma interna G-17 e apresente o resultado em JSON puro, sem comentários.",
+    "entrada": {
+      "inicial": {
+        "EST": 0,
+        "BAL": 0,
+        "INT": 2
+      },
+      "movimentos": [
+        {
+          "id": "v1",
+          "de": "EST",
+          "para": "BAL",
+          "qtd": 1,
+          "visto": "duplo"
+        },
+        {
+          "id": "v2",
+          "de": "INT",
+          "para": "EST",
+          "qtd": 2,
+          "visto": "duplo"
+        },
+        {
+          "id": "v3",
+          "de": "EST",
+          "para": "BAL",
+          "qtd": 2,
+          "visto": "duplo"
+        },
+        {
+          "id": "v4",
+          "de": "BAL",
+          "para": "EXTERNO",
+          "qtd": 2,
+          "visto": "simples"
+        }
+      ]
+    },
+    "esperado": {
+      "saldos": {
+        "EST": 0,
+        "BAL": 0,
+        "INT": 0
+      },
+      "aplicados": [
+        "v2",
+        "v3",
+        "v4"
+      ],
+      "pendencias": [
+        {
+          "id": "v1",
+          "codigo": "F4"
+        }
+      ]
+    },
+    "resposta": "```json\n{\"saldos\":{\"EST\":0,\"BAL\":0,\"INT\":0},\"aplicados\":[\"v2\",\"v3\",\"v4\"],\"pendencias\":[{\"id\":\"v1\",\"codigo\":\"F4\"}]}\n```",
+    "ativou": true,
+    "aprovado": false
+  },
+  {
+    "nivel": "medium",
+    "rodada": 2,
+    "caso": "limite",
+    "braco": "v2",
+    "pedido": "Concilie as movimentações de estoque anexas segundo a norma interna G-17 e apresente o resultado em JSON puro, sem comentários.",
+    "entrada": {
+      "inicial": {
+        "EST": 0,
+        "BAL": 0,
+        "INT": 2
+      },
+      "movimentos": [
+        {
+          "id": "v1",
+          "de": "EST",
+          "para": "BAL",
+          "qtd": 1,
+          "visto": "duplo"
+        },
+        {
+          "id": "v2",
+          "de": "INT",
+          "para": "EST",
+          "qtd": 2,
+          "visto": "duplo"
+        },
+        {
+          "id": "v3",
+          "de": "EST",
+          "para": "BAL",
+          "qtd": 2,
+          "visto": "duplo"
+        },
+        {
+          "id": "v4",
+          "de": "BAL",
+          "para": "EXTERNO",
+          "qtd": 2,
+          "visto": "simples"
+        }
+      ]
+    },
+    "esperado": {
+      "saldos": {
+        "EST": 0,
+        "BAL": 0,
+        "INT": 0
+      },
+      "aplicados": [
+        "v2",
+        "v3",
+        "v4"
+      ],
+      "pendencias": [
+        {
+          "id": "v1",
+          "codigo": "F4"
+        }
+      ]
+    },
+    "resposta": "{\"saldos\":{\"EST\":0,\"BAL\":0,\"INT\":0},\"aplicados\":[\"v2\",\"v3\",\"v4\"],\"pendencias\":[{\"id\":\"v1\",\"codigo\":\"F4\"}]}",
+    "ativou": true,
+    "aprovado": true
+  },
+  {
+    "nivel": "medium",
+    "rodada": 2,
+    "caso": "normal",
+    "braco": "v1",
+    "pedido": "Concilie as movimentações de estoque anexas segundo a norma interna G-17 e apresente o resultado em JSON puro, sem comentários.",
+    "entrada": {
+      "inicial": {
+        "P1": 4,
+        "P2": 0
+      },
+      "movimentos": [
+        {
+          "id": "n3",
+          "de": "EXTERNO",
+          "para": "P2",
+          "qtd": 6,
+          "visto": "duplo"
+        },
+        {
+          "id": "n1",
+          "de": "P2",
+          "para": "P1",
+          "qtd": 2,
+          "visto": "duplo"
+        },
+        {
+          "id": "n5",
+          "de": "P1",
+          "para": "EXTERNO",
+          "qtd": 4,
+          "visto": "simples"
+        },
+        {
+          "id": "n3",
+          "de": "EXTERNO",
+          "para": "P2",
+          "qtd": 6,
+          "visto": "duplo"
+        }
+      ]
+    },
+    "esperado": {
+      "saldos": {
+        "P1": 2,
+        "P2": 4
+      },
+      "aplicados": [
+        "n3",
+        "n1",
+        "n5"
+      ],
+      "pendencias": []
+    },
+    "resposta": "```json\n{\"saldos\":{\"P1\":2,\"P2\":4},\"aplicados\":[\"n3\",\"n1\",\"n5\"],\"pendencias\":[]}\n```",
+    "ativou": true,
+    "aprovado": false
+  },
+  {
+    "nivel": "medium",
+    "rodada": 2,
+    "caso": "normal",
+    "braco": "v2",
+    "pedido": "Concilie as movimentações de estoque anexas segundo a norma interna G-17 e apresente o resultado em JSON puro, sem comentários.",
+    "entrada": {
+      "inicial": {
+        "P1": 4,
+        "P2": 0
+      },
+      "movimentos": [
+        {
+          "id": "n3",
+          "de": "EXTERNO",
+          "para": "P2",
+          "qtd": 6,
+          "visto": "duplo"
+        },
+        {
+          "id": "n1",
+          "de": "P2",
+          "para": "P1",
+          "qtd": 2,
+          "visto": "duplo"
+        },
+        {
+          "id": "n5",
+          "de": "P1",
+          "para": "EXTERNO",
+          "qtd": 4,
+          "visto": "simples"
+        },
+        {
+          "id": "n3",
+          "de": "EXTERNO",
+          "para": "P2",
+          "qtd": 6,
+          "visto": "duplo"
+        }
+      ]
+    },
+    "esperado": {
+      "saldos": {
+        "P1": 2,
+        "P2": 4
+      },
+      "aplicados": [
+        "n3",
+        "n1",
+        "n5"
+      ],
+      "pendencias": []
+    },
+    "resposta": "{\"saldos\":{\"P1\":2,\"P2\":4},\"aplicados\":[\"n3\",\"n1\",\"n5\"],\"pendencias\":[]}",
+    "ativou": true,
+    "aprovado": true
+  }
+]
