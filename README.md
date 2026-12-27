@@ -19,7 +19,7 @@
 
 At the fictional Aurora help desk, a confirmed duplicate outranks urgency. We sent Claude three tickets, once on their own and once with the [Aurora skill built by the Forge](examples/transferencia/fast/v1/roteador-aurora.skill).
 
-![Illustration. Another new chat? A worker buried in instructions says “ONE LAST TIME”. The same worker relaxes with a coffee. RULES APPLIED. 3/3](docs/comparacao-en.jpg)
+![Illustration. Another new chat? A worker strains to press giant Ctrl and V keys “ONE LAST TIME”. He relaxes with a coffee beside three checked messages. RULES APPLIED. 3/3](docs/comparacao-en.jpg)
 
 | Ticket | Claude alone | Claude + Aurora |
 |---|:---:|:---:|
@@ -30,9 +30,11 @@ At the fictional Aurora help desk, a confirmed duplicate outranks urgency. We se
 
 **Three more replies ready to import.** Each had to be a single JSON object with the ticket ID, correct queue, priority and reason. The trial covered three skills over two rounds using Forge revision `feb5882`. These [six support replies](examples/transferencia/aurora.json) came from fresh sessions in round one. Only the sessions with Aurora received the team’s policy.
 
-### Try the decision yourself
+### From examples to a working skill
 
-Here’s the request, translated from Portuguese.
+![Show examples → Test in a new chat → Share the skill. A stack of messages, a checklist and a packaged skill.](docs/fluxo-en.jpg)
+
+Give the Forge examples of decisions you approve. Try the resulting skill in a fresh chat, then share the package. Here’s one of the requests sent to Aurora, translated from Portuguese.
 
 > Aurora, classify LM-738. The access panel stopped working for 17 people. High urgency, incomplete requester profile. The ticket is marked as a confirmed duplicate.
 
@@ -94,7 +96,11 @@ Open a new Claude Code session and paste this fictional example.
 
 > /skill-forge Create a ticket routing skill for our support team. Credit the Support Team. We agreed on these rules because long replies break our importer. A double charge goes to Billing, a failed sign-in to Access, a page that won’t load to Engineering. Output only the team name. Before writing files, show me three new tickets and their expected replies.
 
-Look for three sample tickets paired with **`Billing`**, **`Access`** and **`Engineering`**. The wording varies. In one run the customer could sign in but the Reports page stayed blank. The expected reply was just `Engineering`.
+Look for three sample tickets paired with **`Billing`**, **`Access`** and **`Engineering`**. The wording varies. Notice that the customer in the third example has already signed in.
+
+![Ticket 3. I'm signed in and everything else works, but the Reports page just stays blank. I've tried two browsers. Expected reply — Engineering.](docs/resultado-en.jpg)
+
+*The third ticket and expected reply from the [English session](examples/primeiro-uso/en.json), formatted for readability.*
 
 **To finish**, answer any questions about exceptions, then ask the Forge to build the draft, try it on new tickets and show you the exact replies before packaging.
 
@@ -178,7 +184,7 @@ The [manual](SKILL.md) and [references](references/) explain the workflow and [q
 
 No suporte da empresa fictícia Aurora, uma duplicata confirmada tem precedência sobre a urgência. Enviamos os mesmos três chamados ao Claude com e sem a [skill da Aurora criada pela Forge](examples/transferencia/fast/v1/roteador-aurora.skill).
 
-![Ilustração. Outra conversa? Um homem soterrado por instruções diz “SÓ MAIS UMA VEZ”. O mesmo homem descansa com um café. REGRAS APLICADAS. 3/3](docs/comparacao-pt.jpg)
+![Ilustração. Outra conversa? Um homem faz força para apertar as teclas gigantes Ctrl e V “SÓ MAIS UMA VEZ”. Ele toma café ao lado de três mensagens concluídas. REGRAS APLICADAS. 3/3](docs/comparacao-pt.jpg)
 
 | Chamado | Só Claude | Claude + Aurora |
 |---|:---:|:---:|
@@ -189,9 +195,11 @@ No suporte da empresa fictícia Aurora, uma duplicata confirmada tem precedênci
 
 **Três respostas a mais prontas para importar.** Cada resposta precisava trazer, em um único objeto JSON, o identificador do chamado, a fila correta, a prioridade e o motivo. O ensaio envolveu três skills em duas rodadas com a revisão `feb5882` da Forge. As [seis respostas de suporte](examples/transferencia/aurora.json) vieram de conversas novas na primeira rodada. Só as conversas com a skill da Aurora receberam as regras da equipe.
 
-### O que você faria com este chamado?
+### Dos exemplos à skill em uso
 
-Este foi o pedido original.
+![Mostre exemplos → Teste em outra conversa → Compartilhe a skill. Mensagens, lista de testes e uma skill empacotada.](docs/fluxo-pt.jpg)
+
+Mostre à Forge exemplos de decisões que você aprova. Teste a skill em outra conversa e compartilhe o pacote. Este foi um dos pedidos enviados à Aurora.
 
 > Aurora, classifique LM-738. O painel de acesso parou para 17 pessoas, urgência alta, cadastro do solicitante incompleto. O chamado está marcado duplicado confirmado.
 
@@ -253,7 +261,11 @@ Abra uma conversa nova no Claude Code e cole este exemplo fictício.
 
 > /skill-forge Crie uma skill de triagem de chamados para nossa equipe de suporte. Assine como Equipe de Suporte. Combinamos estas regras porque respostas longas travam a importação. Cobrança em dobro vai para Financeiro, falha no login para Acesso e página que não carrega para Engenharia. A saída deve ter só o nome da equipe. Antes de criar arquivos, mostre três novos chamados e as respostas esperadas.
 
-Você deve receber três chamados de exemplo com as respostas **`Financeiro`**, **`Acesso`** e **`Engenharia`**. O texto dos chamados varia. Em um dos testes, o cliente conseguia entrar na conta, mas a página de relatórios ficava em branco. A resposta esperada era só `Engenharia`.
+Você deve receber três chamados de exemplo com as respostas **`Financeiro`**, **`Acesso`** e **`Engenharia`**. O texto dos chamados varia. Repare que o cliente do terceiro exemplo já conseguiu entrar na conta.
+
+![Chamado 3. Entro normalmente, mas a página de relatórios fica em branco e nunca termina de abrir. Resposta esperada — Engenharia.](docs/resultado-pt.jpg)
+
+*Terceiro chamado e resposta esperada da [conversa em português](examples/primeiro-uso/pt.json), formatados para facilitar a leitura.*
 
 **Para concluir**, esclareça as dúvidas sobre exceções. Depois, peça à Forge que crie o rascunho, teste novos chamados e mostre as respostas exatas antes de empacotar.
 
