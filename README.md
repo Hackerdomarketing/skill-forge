@@ -36,7 +36,7 @@ py -3 -m venv "$HOME/.claude/forge-python"
 & "$HOME/.claude/forge-python/Scripts/python.exe" scripts/forge_validate.py .
 ```
 
-The last command should exit successfully. The validator reports in Portuguese. A Git checkout can produce a warning about `.git`. Check that `SKILL.md` is directly inside `skill-forge`.
+On a clean installation the last command prints `Habilidade válida!` (“Valid skill”). Check that `SKILL.md` is directly inside `skill-forge`.
 
 ## First use
 
@@ -152,7 +152,7 @@ py -3 -m venv "$HOME/.claude/forge-python"
 & "$HOME/.claude/forge-python/Scripts/python.exe" scripts/forge_validate.py .
 ```
 
-O último comando deve confirmar que a skill é válida. Se usou Git, pode aparecer um aviso sobre a pasta `.git`. Confira se o arquivo `SKILL.md` está diretamente dentro de `skill-forge`.
+Em uma instalação limpa, o último comando imprime `Habilidade válida!`. Confira se o arquivo `SKILL.md` está diretamente dentro de `skill-forge`.
 
 ## Primeiro uso
 

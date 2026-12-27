@@ -439,7 +439,12 @@ class Validador:
             '.DS_Store', 'Thumbs.db'
         ]
         
+        # A página do projeto e os dados do Git ficam fora do arquivo .skill.
+        git = self.caminho / ".git"
+        checkout = (git / "HEAD").is_file() or git.is_file()
         for nome in indesejados:
+            if checkout and nome in {".git", "README.md"}:
+                continue
             caminho = self.caminho / nome
             if caminho.exists():
                 if nome in ['README.md', 'CHANGELOG.md', 'INSTALLATION.md']:
