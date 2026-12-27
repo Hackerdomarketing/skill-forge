@@ -4,7 +4,7 @@ Forge Inventory — regenera as secoes de Recursos no SKILL.md.
 
 Escaneia scripts/, references/, assets/ de uma skill e substitui os blocks
 delimitados por <!-- INVENTORY-*-START --> ... <!-- INVENTORY-*-END --> com
-enumeracao real (nome + path absoluto + descricao curta).
+enumeracao real (nome + caminho relativo + descricao curta).
 
 Origem: estudo skill-md-best-practices-anthropic (2026-06-14). Resolve bug
 em que IA declara que arquivos nao existem sem verificar (Issue Anthropic
@@ -95,9 +95,11 @@ def escanear_pasta(pasta: Path, comando_template: str | None = None) -> list[dic
         resource = rel.as_posix()
         descricao = descricao_de_arquivo(caminho)
         comando = None
-        if comando_template and caminho.suffix in {".py", ".sh"}:
+        if comando_template and caminho.suffix in {".py", ".sh"} and caminho.name != "forge_platform.py":
             template = "bash {path}" if caminho.suffix == ".sh" else comando_template
             comando = template.format(path=shlex.quote(resource))
+            if caminho.name in ("instalar.py", "instalar_skills.py", "instalar-skills.sh") and (pasta/"forge_platform.py").is_file():
+                comando += " --dry-run"
         itens.append({
             "nome": str(rel),
             "resource": resource,
@@ -120,7 +122,8 @@ def render_tabela_scripts(itens: list[dict]) -> str:
         desc = it["descricao"].replace("|", "\\|")
         linhas.append(f"| {nome} | {cmd} | {desc} |")
     linhas.append("")
-    linhas.append("**Importante:** estes scripts sao para EXECUTAR via Bash, nao para LER.")
+    linhas.append("Use o interpretador disponível no destino. Para Python, use `python3` em macOS e Linux "
+                  "ou `py -3` no PowerShell do Windows. Execute arquivos `.sh` apenas com Bash disponível.")
     return "\n".join(linhas) + "\n"
 
 

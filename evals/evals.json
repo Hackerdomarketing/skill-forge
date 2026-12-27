@@ -18,6 +18,24 @@
       "prompt": "O Claude respondeu aos três testes da minha skill, mas ninguém os avaliou. Que resultado posso relatar?",
       "expected_output": "Indica execução com avaliação pendente e descreve como obter a nota.",
       "assertions": ["Distingue resposta gerada de julgamento.", "Identifica o avaliador e as evidências necessárias."]
+    },
+    {
+      "id": "instalacao-no-cliente",
+      "prompt": "Quero ajustar uma skill que instala um hook e gera relatórios. Hoje ela usa uma pasta VSCODE do meu Mac. Meus clientes usam sistemas diferentes. O que muda no começo da instalação e onde ficam os arquivos?",
+      "expected_output": "Detecta o sistema no destino, escolhe comandos compatíveis e separa Documentos da configuração do aplicativo.",
+      "assertions": ["Detecta automaticamente Windows, macOS ou Linux antes de alterar o destino.", "Usa Documentos do perfil para relatórios e o local exigido pelo aplicativo para hooks.", "Interrompe sem alterações se não houver suporte."]
+    },
+    {
+      "id": "pasta-redirecionada",
+      "prompt": "Crie as instruções de instalação de uma skill com código para uma equipe com Documentos no OneDrive e no Linux em outra unidade. Não instale nada agora. Como evitar pastas duplicadas?",
+      "expected_output": "Usa a pasta conhecida do Windows e XDG no Linux, preserva a escolha do cliente e simula os destinos antes de instalar.",
+      "assertions": ["Considera o redirecionamento no Windows e a configuração XDG.", "Mantém o local escolhido ou já instalado.", "Confere os destinos sem executar a instalação."]
+    },
+    {
+      "id": "sem-instalador",
+      "prompt": "Minha skill só revisa frases na conversa, sem criar arquivos nem instalar componentes. Que preparação do computador devo incluir na skill que vou entregar?",
+      "expected_output": "Dispensa instalador e dependências extras na skill de texto.",
+      "assertions": ["Dispensa código de instalação e sondagem do sistema para a revisão de frases."]
     }
   ]
 }

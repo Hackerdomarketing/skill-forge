@@ -17,6 +17,7 @@ Verifica:
     - Ausência de arquivos desnecessários
 """
 
+import ast
 import sys
 import re
 import yaml
@@ -73,6 +74,7 @@ class Validador:
         self._validar_corpo()
         self._validar_pipeline()
         self._validar_scripts()
+        self._validar_instalacao()
         self._validar_references()
         self._validar_assets()
         self._validar_arquivos_indesejados()
@@ -341,6 +343,44 @@ class Validador:
         if scripts:
             self.sucesso(f"Encontrados {len(scripts)} script(s)")
     
+    def _validar_instalacao(self):
+        """Verifique o contrato de instalação sem executar código recebido."""
+        scripts = self.caminho / "scripts"
+        instaladores = [p for p in scripts.glob("*") if p.is_file()
+                        and re.match(r"^(?:install|instalar|setup)(?:[._-]|$)", p.name, re.I)
+                        and recurso_publico(p.relative_to(self.caminho))]
+        if not instaladores and not self.frontmatter.get("hooks"):
+            return
+        if not re.search(r"sistema operacional|operating system|macOS|Windows|Linux", self.body, re.I):
+            self.erro("Documente a detecção do sistema operacional antes de instalar componentes ou hooks.")
+        for path in instaladores:
+            if path.suffix != ".py":
+                continue
+            code = self._ler_recurso(path)
+            if not code:
+                self.erro("Instalador ausente ou vazio.")
+                continue
+            if "Instalador incompleto." in code:
+                self.erro("O instalador ainda contém o modelo sem implementação.")
+            if "from forge_platform import" in code:
+                probe = scripts / "forge_platform.py"
+                if not probe.is_file() or probe.is_symlink():
+                    self.erro("Inclua scripts/forge_platform.py no pacote da skill.")
+                try:
+                    tree = ast.parse(code)
+                except SyntaxError as exc:
+                    self.erro(f"{path.name} inválido na linha {exc.lineno}")
+                    continue
+                # O modelo da Forge concentra todos os efeitos em instalar().
+                entry = next((fn for fn in tree.body if isinstance(fn, ast.FunctionDef)
+                              and fn.name == "instalar"), None)
+                if entry is not None:
+                    first = entry.body[1:] if ast.get_docstring(entry) is not None else entry.body
+                    call = getattr(first[0], "value", None) if first else None
+                    if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Name)
+                            and call.func.id == "detectar_sistema"):
+                        self.erro(f"{path.name}: chame detectar_sistema() no início de instalar().")
+
     def _validar_references(self):
         """Valida diretório references/."""
         refs_dir = self.caminho / 'references'

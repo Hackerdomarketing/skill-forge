@@ -7,17 +7,24 @@ metadata:
   created: "2026-03-08"
 ---
 
+# Skill Forge v3
+
+## Antes de instalar ou atualizar
+
+Identifique automaticamente o sistema operacional **no computador de destino**, antes de baixar, gravar, executar código de instalação, registrar hooks ou mudar configurações. Aplique esta regra à Forge e a toda skill criada ou revisada que instale componentes. Consulte [Instalação portátil](references/instalacao-portatil.md) ao definir pastas, dependências e testes.
+
+Use a pasta que o usuário escolheu. Quando a escolha for livre, resolva a pasta **Documentos do perfil atual** e crie uma subpasta com o nome da ferramenta. Deixe o catálogo de skills, os hooks, as configurações e os segredos nos locais próprios do aplicativo ou sistema. Preserve instalações existentes.
+
 ## Ativação Visual
 
-Execute quando disponível:
+Somente em macOS ou Linux, se a abertura estiver disponível:
 ```bash
 python3 ~/.claude/skills/ascii-art-terminal/splash.py --skill "Skill Forge" --theme sunset 2>/dev/null || true
 ```
 
 ## Ambiente
 
-No Claude Code, rode os comandos a partir da pasta da Forge. O instalador verifica se o Python consegue carregar PyYAML e informa como preparar a dependência quando ela faltar.
-Se precisar preparar um ambiente manual, use Python 3.10 ou superior:
+No Claude Code, rode os comandos a partir da pasta da Forge com Python 3.10 ou superior. O instalador verifica o PyYAML. Para preparar o ambiente manualmente em macOS ou Linux, execute
 
 ```bash
 python3 -m venv ~/.claude/forge-python
@@ -25,9 +32,14 @@ python3 -m venv ~/.claude/forge-python
 source ~/.claude/forge-python/bin/activate
 ```
 
-Na conversa web, conduza a descoberta e a redação com os arquivos disponíveis. Registre quais testes dependem de um computador com Claude Code. Diferencie revisão manual, execução e avaliação medida.
+No Windows, use o PowerShell. Nos demais exemplos, substitua `python3` por `& "$HOME/.claude/forge-python/Scripts/python.exe"` depois de criar o ambiente.
 
-# Skill Forge v3
+```powershell
+py -3 -m venv "$HOME/.claude/forge-python"
+& "$HOME/.claude/forge-python/Scripts/python.exe" -m pip install -r requirements.txt
+```
+
+Na conversa web, conduza a descoberta e a redação com os arquivos disponíveis. Registre quais testes dependem de um computador com Claude Code. Diferencie revisão manual, execução e avaliação medida.
 
 Sistema completo para criar, testar e otimizar skills do Claude Code.
 Combina design rigoroso com validacao empirica e pipeline de rigor epistemico.
@@ -39,10 +51,25 @@ Combina design rigoroso com validacao empirica e pipeline de rigor epistemico.
 
 ## Escolher a operação
 
-- **Criar.** Confirme finalidade, público, autor e um exemplo de resultado aprovado. Inicie em uma pasta de rascunhos fora das skills ativas.
+- **Criar.** Escolha a base da construção. Confirme finalidade, público, autor e um exemplo de resultado aprovado. Inicie em uma pasta de rascunhos fora das skills ativas.
 - **Ajustar ou melhorar.** Localize a pasta pedida e leia a versão atual. Guarde uma cópia fora das pastas ativas, reproduza o problema com um caso real e edite a mesma skill. Para um ajuste pequeno, limite a alteração ao trecho solicitado e suas dependências. Antes de substituir arquivos, confira se a versão aprovada mudou desde a cópia. Preserve alterações paralelas. Gere uma versão separada quando o usuário pedir comparação.
 - **Testar ou comparar.** Use o candidato e o conjunto de casos indicados. Registre as versões, as respostas individuais e a cobertura das notas conforme `references/avaliacao.md`. Mantenha resultados históricos obtidos sem isolamento identificados como inconclusivos.
 - **Empacotar.** Valide autoria, data, recursos e critérios de entrega, gere o arquivo e verifique a cópia extraída em outra pasta.
+
+## Escolha a base da construção
+
+Antes de entrevistar ou desenhar a skill, identifique quem vai trazer o conhecimento para construí-la. Siga o que o usuário delegou. Um anexo pode ser o método a desenvolver ou só uma pista para o estudo.
+
+| Pedido | Primeira ação |
+|---|---|
+| **“Estude e construa por mim.”** | Comece o estudo com o Estudador. Use os anexos como fontes ou pistas, investigue a frustração e examine as alternativas na mesma situação de uso. Conduza a descoberta sem pedir ao usuário que defina um diferencial que delegou a você. Apresente o benefício demonstrável e mantenha qualquer vantagem ainda sem prova como hipótese. |
+| **“Construa com o material que eu trouxe.”** | Leia o material antes de perguntar. Extraia como o método foi construído e como ele funciona, o que a pessoa tentava fazer antes, o que a frustrava e o que esta abordagem entrega de diferente. Se faltar algo que mude a construção, faça uma pergunta concreta e espere a resposta antes de desenhar a skill. |
+
+No modo com material, se a origem, a frustração ou a vantagem estiverem abertas, a primeira resposta é uma única pergunta sobre a lacuna mais útil para a construção. Quando frustração e vantagem faltarem juntas, pergunte por um episódio que revele as duas. Reserve detalhes de formato e execução para depois da resposta. Adapte ao caso: **“Me conta uma vez em que você tentou resolver isso do jeito que tinha e se frustrou. O que você precisava que acontecesse, e o que seu método faz diferente hoje?”** Se faltar só como o método foi criado ou só um dos outros pontos, pergunte apenas por essa lacuna. Faça até duas perguntas adicionais nos turnos seguintes se forem necessárias para definir uma regra, decisão ou teste. Se o material já responder, use o que foi fornecido.
+
+Use os achados para decidir o que a skill precisa preservar e como provar isso com um caso de teste. Registre, nas notas de descoberta, a origem ou o método de construção conhecido, a frustração, a capacidade que a resolve, o exemplo que a sustenta e as lacunas. Um relato de comparação sustenta o caso relatado. Qualquer afirmação de exclusividade precisa de evidência comparativa. Esses fatos podem alimentar a apresentação da skill mais tarde.
+
+Em seguida aplique a triagem de profundidade. Pesquisa explicitamente delegada passa pelo Stage A, abreviado ou completo. Se a pontuação indicar Fast, use Medium para executar o estudo pedido; mantenha Deep quando o rigor exigir ou o usuário o pedir. Uma autorização clara para estudar já permite iniciar essa etapa. Material fornecido segue a triagem normal, com estudo complementar quando necessário e dentro do pedido. Use o Stage 0 para conversas e pesquisas brutas conforme o protocolo abaixo.
 
 ## Pipeline
 
@@ -66,7 +93,7 @@ TRIAGE GATE (fast / medium / deep)
 
 **Stage 0** é ativado quando o usuario fornece conversa bruta de LLM, pesquisa nao estruturada ou misto. Nao se aplica quando o usuario constrói skill do zero ou já tem Study Bundle.
 
-**Inicio Rapido:** Para criar uma skill simples (Fast Path) — pergunte o que a skill deve fazer, rode o Triage Gate, va direto para as 6 fases do Stage C. Para dominios complexos — o Triage Gate vai indicar Medium ou Deep automaticamente. Para instalar o Forge numa maquina nova — use `instalar-skills.sh`; o cadastro de gatilhos é opcional.
+**Início rápido.** Para criar uma skill, confira a finalidade e faça a triagem. Na rota rápida, siga as seis fases de construção. Para instalar a Forge com Estudador e Criador de Projetos, confira `python3 scripts/instalar_skills.py --dry-run`. A instalação completa, sem `--dry-run`, também acrescenta ao `CLAUDE.md` os gatilhos ausentes das três skills. Para usar apenas a Forge, coloque a pasta do pacote no catálogo de skills do Claude Code.
 
 **Glossario:** Triage Gate = classificador de complexidade. Study Bundle = pacote de pesquisa do Stage A (7 niveis). Dissection Package = output do Stage B (5 arquivos + manifest). Fast/Medium/Deep = os tres caminhos do pipeline. Skill = arquivo SKILL.md + pastas scripts/, references/, assets/.
 
@@ -163,7 +190,7 @@ Somar scores de todos os sinais aplicaveis
 
 **Por que a escala e assimetrica (-1 vs +2):** Errar para o rigor (Deep desnecessario) custa so tempo. Errar para a simplicidade (Fast quando devia ser Deep) propaga conhecimento incorreto na skill — custo muito maior. O sinal -1 e intencionalmente fraco para que a tendencia seja para cima, nao para baixo.
 
-**Como apresentar ao usuario:** Falar como pergunta natural, nao como calculo tecnico. Exemplo: "Esse topico tem bastante divergencia de fontes e o Claude ja errou algumas vezes nessa area. Faz sentido eu estudar melhor antes de construir a skill, ou voce prefere que eu va direto?" Mostrar o caminho recomendado e pedir confirmacao.
+**Como apresentar ao usuário:** Explique a rota em linguagem natural. Se o usuário já delegou a pesquisa, indique o caminho e comece. Se a triagem sugerir estudo fora do escopo combinado, confirme a ampliação.
 
 Detalhes e exemplos praticos: `references/guia-triage.md`
 
@@ -218,9 +245,9 @@ Executado diretamente no Fast Path. Enriquecido pelos Stages A/B no Medium e Dee
 
 ### Fase 1: Descoberta Profunda
 
-Coletar exemplos concretos antes de construir:
+Use as notas da descoberta para preparar exemplos concretos. Aproveite os que já vieram do usuário, do estudo ou da dissecação e esclareça apenas a lacuna que impedir validar o comportamento:
 
-- **Nome do autor** — perguntar: "Qual nome ou apelido quer colocar como autor desta skill?" Guardar para o frontmatter.
+- **Nome do autor** — quando ainda não foi informado, perguntar: "Qual nome ou apelido quer colocar como autor desta skill?" Guardar para o frontmatter.
 - Minimo 3 casos de uso reais e validados
 - Em que situação alguém pediria esse trabalho? Qual resultado a pessoa precisa receber?
 - Que materiais e ferramentas o agente pode usar em cada etapa? Quais decisões cabem ao responsável?
@@ -228,7 +255,7 @@ Coletar exemplos concretos antes de construir:
 - Como falar com o usuário? Incorpore o tom e o formato autorizados. Registre autoria do método e atribuição de fontes.
 - Para um processo recorrente, registre quem recebe a saída, quando ela precisa chegar e como o responsável verifica a qualidade. Inclua indicadores e rotinas que façam parte do pedido.
 
-**Enriquecimento Deep:** O `dissection-manifest.json` pre-popula a descoberta. A entrevista com o usuario vira CONFIRMACAO dos dados extraidos, nao coleta do zero. Usar `--from-dissection` no `forge_init.py`.
+**Enriquecimento Deep:** O `dissection-manifest.json` preenche parte da descoberta. Use `--from-dissection` no `forge_init.py`. Reaproveite o que o estudo e a entrevista já estabeleceram. Pergunte ao usuário apenas pelas decisões operacionais dele que ainda sejam indispensáveis.
 
 Para transferir o método a outro agente, aplique o teste de entrega independente em `references/delegacao.md`. Se outro sistema consumir a saída, passe a resposta bruta ao leitor real e registre separadamente a conformidade do formato e a decisão de domínio.
 
@@ -265,19 +292,24 @@ As etapas sao sequenciais e obrigatorias?
 
 ### Fase 4: Implementacao
 
+Antes de gerar o rascunho, identifique se haverá instalação ou atualização de hooks, scripts, código, bibliotecas, comandos ou integrações. Nesse caso, use `--with-installer` em `forge_init.py` ou `forge_pipeline.py`. Na revisão de uma skill existente, incorpore a mesma verificação ao instalador atual. Aplique [o protocolo de instalação](references/instalacao-portatil.md) também quando outra linguagem de programação for necessário. Uma skill só de instruções dispensa instalador.
+
 Inicializar com `forge_init.py`:
 
 ```bash
 python3 scripts/forge_init.py nome-da-skill --author "Nome do autor"
-python3 scripts/forge_init.py nome --path ~/rascunhos --author "Nome do autor"
+python3 scripts/forge_init.py relatorios --with-installer --author "Nome do autor"
+python3 scripts/forge_init.py nome --path "./rascunhos" --author "Nome do autor"
 python3 scripts/forge_init.py nome --from-dissection dissection-manifest.json --author "Nome do autor"
 ```
 
-Em uma skill com estudo e dissecação, confirme que o manifesto é válido e que os documentos referenciados existem antes de criar o rascunho. O destino padrão é `~/.claude/forge-drafts/`. Use `--local` somente quando o usuário escolher trabalhar diretamente na pasta de skills do projeto. Finalize a descrição, preencha o corpo, registre o autor e a data em `metadata`, e atualize a lista de recursos com `forge_inventory.py`. A abertura visual é opcional e o tema pode ser adaptado ao domínio. Consulte `references/frontmatter-exemplos.md`.
+Em uma skill com estudo e dissecação, confira o manifesto e os documentos referenciados antes de criar o rascunho. O destino padrão é `Documentos/Skill Forge/rascunhos/<nome>`, com Documentos resolvido no destino. Use `--path` para outra pasta e `--local` somente para trabalhar diretamente no catálogo do projeto. Preserve rascunhos antigos. Complete o manual e o instalador, quando houver. Registre autor e data em `metadata` e atualize os recursos com `forge_inventory.py`. Consulte `references/frontmatter-exemplos.md`.
 
 **Enriquecimento Deep:** O corpo da skill e escrito a partir de: `01-process-map.md` (esqueleto do workflow), `02-operational-principles.md` (principios), antipadroes do manifest (secao "Nao Faca"). Claims com `claude_knows: false` do manifest DEVEM estar no SKILL.md.
 
 ### Fase 5: Avaliacao & Benchmark
+
+Se houver instalação, teste a cópia extraída em um perfil descartável. Confira a detecção antes da primeira alteração, os destinos, a repetição sem duplicar hooks e a interrupção segura em sistema sem suporte. Separe nas evidências os sistemas executados dos simulados. A validação de texto sozinha não comprova uma instalação.
 
 Colete casos representativos como em `evals/evals.json`. Inclua um caso difícil e um pedido que deveria ficar fora da skill. Execute a comparação isolada conforme `references/avaliacao.md`. Confira se a skill certa foi carregada, examine as respostas e compare-as com o exemplo aprovado. Registre evidência por critério. Quando faltar nota, informe o número de casos pendentes. Na prestação de contas, identifique quem avalia e quais evidências essa pessoa ou agente recebe. O Avaliador (`agents/avaliador.md`) recebe o pedido, a resposta preservada de cada execução, os critérios e o resultado esperado. Ele registra em `grading.json` um trecho de evidência por critério. Antes disso, relate “executado, aguardando avaliação”. Para estimar cobertura de termos em estudos, consulte a seção abaixo.
 
@@ -362,7 +394,8 @@ A instalação global já permite descobrir a skill. Use a distribuição por pr
 | Script | Proposito | Uso |
 |---|---|---|
 | `forge_inventory.py` | Atualizar recursos relativos | `forge_inventory.py caminho-da-skill` |
-| `forge_init.py` | Scaffolding de nova skill | `forge_init.py nome [--path destino] [--local] [--pipeline-mode X] [--from-dissection Y]` |
+| `forge_init.py` | Rascunho de nova skill | `forge_init.py nome [--path destino] [--local] [--with-installer] [--pipeline-mode X] [--from-dissection Y]` |
+| `instalar_skills.py` | Instalação completa | `instalar_skills.py --dry-run` |
 | `forge_validate.py` | Validacao estrutural + pipeline | `forge_validate.py caminho --verbose` |
 | `forge_analyze.py` | Analise de skill existente | `forge_analyze.py caminho` |
 | `forge_eval.py` | Executar evals A/B | `forge_eval.py --skill-path X --evals Y` |
@@ -398,6 +431,7 @@ A instalação global já permite descobrir a skill. Use a distribuição por pr
 | `references/checklist-qualidade.md` | Checklist de validacao em 9 categorias |
 | `references/frontmatter-exemplos.md` | 3 formulas comprovadas de description |
 | `references/padroes-codigo.md` | 8 padroes para documentar codigo |
+| `references/instalacao-portatil.md` | Detecção do sistema, Documentos e validação do instalador |
 | `references/schemas.md` | Schemas JSON para todos os dados |
 | `references/protocolo-estudador.md` | Protocolo completo do Stage A (7 niveis) |
 | `references/protocolo-dissector.md` | Protocolo completo do Stage B (8 fases) |

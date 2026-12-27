@@ -33,6 +33,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from forge_platform import detectar_sistema
 
 
 # Caminho do registro de deploys
@@ -100,16 +101,19 @@ def gravar(path, content):
     if path.is_symlink():
         raise ValueError(f"Arquivo é um vínculo simbólico: {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as target:
-        tmp = Path(target.name)
-        try:
+    tmp = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as target:
+            tmp = Path(target.name)
             target.write(content.encode("utf-8"))
             target.flush()
             os.fsync(target.fileno())
-            if path.exists():
-                shutil.copymode(path, tmp)
-            os.replace(tmp, path)
-        finally:
+        # O Windows exige que o temporário esteja fechado durante a troca.
+        if path.exists():
+            shutil.copymode(path, tmp)
+        os.replace(tmp, path)
+    finally:
+        if tmp is not None:
             tmp.unlink(missing_ok=True)
 
 
@@ -222,6 +226,7 @@ def integrar_texto(atual, documento):
 
 
 def deploy_projeto(caminho_projeto, git_push=False, dry_run=False, agent_filter=DEFAULT_AGENT_FILTER):
+    detectar_sistema()
     caminho_projeto = caminho_projeto.resolve()
     ok, msg = validar_projeto(caminho_projeto)
     if not ok:
@@ -346,6 +351,7 @@ def setup_global_triggers(dry_run: bool = False, companions: bool = False) -> tu
     Returns:
         (modificado, mensagem)
     """
+    detectar_sistema()
     claude_md_global = Path.home() / '.claude' / 'CLAUDE.md'
 
     atual = claude_md_global.read_bytes().decode("utf-8") if claude_md_global.exists() else ""

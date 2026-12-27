@@ -13,7 +13,7 @@ Usar este checklist antes de empacotar e distribuir uma habilidade. Cada item de
 - [ ] Nome tem no máximo 64 caracteres
 
 ### Verificar Ausência
-- [ ] NÃO existe README.md (desnecessário)
+- [ ] O README do repositório fica fora do pacote da skill.
 - [ ] NÃO existe CHANGELOG.md (desnecessário)
 - [ ] NÃO existe INSTALLATION.md (desnecessário)
 - [ ] NÃO existem arquivos de teste na raiz
@@ -77,6 +77,13 @@ Usar este checklist antes de empacotar e distribuir uma habilidade. Cada item de
 ---
 
 ## 4. Diretório scripts/
+
+### Pastas e instalação
+- [ ] Destinos livres usam a pasta Documentos real do cliente ou a escolha explícita dele. Nenhuma pasta do autor é exigida.
+- [ ] O instalador detecta o sistema operacional do destino automaticamente antes da primeira alteração, inclusive nas atualizações.
+- [ ] Hooks, scripts, dependências e configurações usam comandos e locais compatíveis. Um sistema desconhecido interrompe a instalação sem alterações.
+- [ ] A cópia extraída passou pela simulação, instalação e reinstalação em perfil de teste conforme [Instalação portátil](instalacao-portatil.md). A evidência distingue execuções nativas e simulações.
+- [ ] Uma skill sem instalação dispensa os testes de instalador e as dependências correspondentes.
 
 ### Se existe:
 - [ ] Todos os scripts são executáveis

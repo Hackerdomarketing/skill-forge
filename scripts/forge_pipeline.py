@@ -13,11 +13,11 @@ from pathlib import Path
 from dissector_extract import prepare_dissection
 from estudador_save_bundle import create_if_missing, prepare_study
 from forge_common import slugify
-from forge_init import render_draft
+from forge_init import preparar_instalador, render_draft
 from forge_triage import parse_signals, triage_result
 
 
-def prepare(workspace, topic, signals, override, author):
+def prepare(workspace, topic, signals, override, author, with_installer=False):
     slug = slugify(topic)
     if not slug:
         raise ValueError("Tema precisa conter pelo menos uma letra ou número utilizável no nome da skill.")
@@ -53,7 +53,12 @@ def prepare(workspace, topic, signals, override, author):
     skill = workspace / stages["forge"]
     for name in ("scripts", "references", "assets"):
         (skill / name).mkdir(parents=True, exist_ok=True)
-    create_if_missing(skill / "SKILL.md", render_draft(slug, author=author))
+    if with_installer:
+        if (skill / "SKILL.md").exists() or any((skill / "scripts" / name).exists()
+                                               for name in ("instalar.py", "forge_platform.py")):
+            raise ValueError("Já existe material da skill. Integre o instalador sem sobrescrever arquivos.")
+        preparar_instalador(skill)
+    create_if_missing(skill / "SKILL.md", render_draft(slug, author=author, with_installer=with_installer))
     record = {"topic": topic, "slug": slug, "route": route, "route_override": bool(data.get("override")),
               "created_at": datetime.now(timezone.utc).isoformat(), "stages": stages, "status": "scaffold-created"}
     create_if_missing(summary, json.dumps(record, ensure_ascii=False, indent=2) + "\n")
@@ -67,9 +72,10 @@ def main():
     parser.add_argument("--path", choices=("fast", "medium", "deep"))
     parser.add_argument("--signals")
     parser.add_argument("--author")
+    parser.add_argument("--with-installer", action="store_true", help="Incluir modelo de instalação multiplataforma")
     args = parser.parse_args()
     try:
-        print(prepare(args.workspace.resolve(), args.topic, args.signals, args.path, args.author))
+        print(prepare(args.workspace.resolve(), args.topic, args.signals, args.path, args.author, args.with_installer))
     except (OSError, ValueError) as exc:
         parser.exit(1, f"Erro: {exc}\n")
 

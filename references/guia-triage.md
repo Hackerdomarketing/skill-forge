@@ -2,6 +2,8 @@
 
 Como classificar a complexidade de um dominio para decidir o caminho do pipeline.
 
+A escolha da fonte vem antes da pontuação. Quando o usuário já delegou pesquisa, faça pelo menos o estudo abreviado. Se o score sugerir Fast, registre Medium com `--override medium` ao usar o triagista. Uma rota Deep continua aplicável por complexidade ou pedido explícito. Material entregue como método segue a pontuação normal e o escopo combinado.
+
 ## Sinais e Pontuacao
 
 | Sinal | Score | Como detectar |
@@ -73,6 +75,6 @@ Como classificar a complexidade de um dominio para decidir o caminho do pipeline
 1. Ler o pedido do usuario
 2. Para cada sinal na tabela, avaliar se aplica (com evidencia)
 3. Somar scores
-4. Verificar se ha override do usuario
-5. Apresentar resultado ao usuario: "Classifiquei como [path] porque [razoes]. Quer seguir assim ou prefere outro caminho?"
+4. Aplicar o pedido explícito de profundidade e o piso Medium para pesquisa delegada.
+5. Informe o caminho. Continue quando o usuário já tiver autorizado o estudo. Quando a rota ampliar o escopo, confirme antes de iniciá-la.
 6. Salvar `triage.json` no workspace

@@ -133,6 +133,7 @@ class SafeDeploy(unittest.TestCase):
                 import shutil
                 (source/"scripts").mkdir()
                 shutil.copy2(SCRIPTS/"forge_deploy.py",source/"scripts/forge_deploy.py")
+                shutil.copy2(SCRIPTS/"forge_platform.py",source/"scripts/forge_platform.py")
         bindir = self.base/"bin"
         bindir.mkdir()
         clone = bindir/"gh"
@@ -265,6 +266,7 @@ class SafeDeploy(unittest.TestCase):
             if name == "skill-forge":
                 (source/"scripts").mkdir()
                 shutil.copy2(SCRIPTS/"forge_deploy.py",source/"scripts/forge_deploy.py")
+                shutil.copy2(SCRIPTS/"forge_platform.py",source/"scripts/forge_platform.py")
                 (source/"workspace").mkdir()
                 (source/"workspace/deploy-registry.json").write_text("{}")
                 (source/".gitignore").write_text("workspace/*\n!workspace/deploy-registry.json\n")

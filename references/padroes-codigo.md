@@ -13,7 +13,7 @@ Código no SKILL.md deve ser:
 
 ## Padrão 1: Bloco de Configuração Inicial
 
-Usar quando a habilidade requer setup antes do uso.
+Quando a habilidade precisar instalar algo, aplique primeiro [Instalação portátil](instalacao-portatil.md). Detecte o sistema no destino antes de escolher dependências, comandos, hooks e locais de gravação. Use o exemplo abaixo só na etapa compatível, após essa verificação.
 
 ```markdown
 ### Configuração

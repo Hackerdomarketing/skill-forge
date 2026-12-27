@@ -6,7 +6,8 @@ Uso:
     forge_init.py <nome-da-habilidade> [--path <diretorio-destino>] [--local] [--pipeline-mode fast|medium|deep] [--from-dissection <manifest.json>]
 
 Exemplos:
-    forge_init.py minha-habilidade                          # rascunho em ~/.claude/forge-drafts/
+    forge_init.py minha-habilidade                          # Documentos/Skill Forge/rascunhos
+    forge_init.py meus-relatorios --with-installer          # inclui diagnóstico portátil
     forge_init.py minha-habilidade --local                  # instala em .claude/skills/ (projeto atual)
     forge_init.py processador-pdf --path /caminho/absoluto  # caminho customizado
     forge_init.py api-segura --pipeline-mode deep
@@ -29,6 +30,7 @@ import shlex
 import shutil
 import tempfile
 from forge_common import recurso_publico, slugify
+from forge_platform import detectar_sistema, pasta_documentos
 import json
 import sys
 import re
@@ -44,9 +46,18 @@ metadata:
   created: {created}
 ---
 
-## Ativação Visual
+## Ambiente e arquivos
 
-Se disponível, execute a abertura visual:
+Antes de instalar ou atualizar hooks, código, dependências ou configurações, detecte automaticamente
+o sistema operacional do destino (Windows, macOS ou Linux). Confira comandos, permissões e caminhos
+antes da primeira alteração. Se faltar suporte, pare sem gravar e explique o motivo.
+Para arquivos do usuário, respeite a pasta escolhida ou use a pasta Documentos real do perfil
+em uma subpasta própria. Mantenha hooks e configurações no local exigido pelo aplicativo.
+{installation}
+
+## Ativação visual opcional
+
+Em macOS ou Linux, se a abertura estiver instalada, execute
 ```bash
 python3 ~/.claude/skills/ascii-art-terminal/splash.py --skill "{skill_title}" --theme cosmos 2>/dev/null || true
 ```
@@ -104,10 +115,19 @@ def normalizar_nome(nome: str) -> str:
 
 
 def get_default_skills_path() -> Path:
-    """Pasta de rascunhos fora do catálogo ativo.
+    """Guarde os rascunhos na pasta Documentos do perfil atual."""
+    return pasta_documentos(detectar_sistema()) / "Skill Forge" / "rascunhos"
 
-    """
-    return Path.home() / '.claude' / 'forge-drafts'
+
+def preparar_instalador(draft: Path):
+    """Leve o diagnóstico junto com a filha para funcionar sem uma Forge instalada."""
+    scripts = Path(__file__).resolve().parent
+    template = scripts.parent / "assets/template-installer/instalar.py"
+    files = {"forge_platform.py": (scripts / "forge_platform.py").read_text(encoding="utf-8"),
+             "instalar.py": template.read_text(encoding="utf-8").replace("__SKILL_NAME__", draft.name)}
+    for name, content in files.items():
+        with (draft / "scripts" / name).open("x", encoding="utf-8") as stream:
+            stream.write(content)
 
 
 def validar_nome(nome: str) -> tuple[bool, str]:
@@ -308,18 +328,24 @@ def criar_pipeline_dirs(diretorio_habilidade: Path, pipeline_mode: str, nome: st
         return False
 
 
-def render_draft(name, author=None, manifest=None):
+def render_draft(name, author=None, manifest=None, with_installer=False):
     sections = dict(description="[TODO: Descreva a finalidade e quando usar a skill.]",
                     overview="", principles="", process_summary="", antipatterns="", references_table="")
     if manifest:
         sections.update(dissection_sections(name, manifest))
     sections["description"] = json.dumps(sections["description"], ensure_ascii=False)
-    return SKILL_TEMPLATE.format(skill_name=name, skill_title=titulo_do_nome(name),
+    installation = ""
+    if with_installer:
+        installation = """
+Antes de instalar, execute `scripts/instalar.py --dry-run` com Python 3.10 ou superior no destino.
+Confira o plano e execute o mesmo comando sem `--dry-run` para aplicar as alterações autorizadas.
+[TODO: Defina o plano por sistema, implemente as ações, teste a reinstalação e a reversão.]"""
+    return SKILL_TEMPLATE.format(skill_name=name, skill_title=titulo_do_nome(name), installation=installation,
                                  author=json.dumps(author or "[TODO: informar autor]", ensure_ascii=False),
                                  created=json.dumps(datetime.now().date().isoformat()), **sections)
 
 
-def criar_habilidade(nome, caminho, pipeline_mode=None, from_dissection=None, author=None):
+def criar_habilidade(nome, caminho, pipeline_mode=None, from_dissection=None, author=None, with_installer=False):
     valid, reason = validar_nome(nome)
     if not valid:
         print(reason)
@@ -341,7 +367,9 @@ def criar_habilidade(nome, caminho, pipeline_mode=None, from_dissection=None, au
             draft.mkdir()
             for folder in ("references", "assets", "scripts"):
                 (draft / folder).mkdir()
-            (draft / "SKILL.md").write_text(render_draft(nome, author, manifest), encoding="utf-8")
+            (draft / "SKILL.md").write_text(render_draft(nome, author, manifest, with_installer), encoding="utf-8")
+            if with_installer:
+                preparar_instalador(draft)
             if manifest:
                 origin = Path(from_dissection).resolve().parent
                 from dissector_extract import ASSET
@@ -377,7 +405,8 @@ Requisitos do nome:
   - Não pode ter hífens consecutivos
 
 Exemplos:
-  forge_init.py minha-habilidade                          # rascunho (~/.claude/forge-drafts/)
+  forge_init.py minha-habilidade                          # Documentos/Skill Forge/rascunhos
+  forge_init.py relatorios --with-installer               # modelo de instalador
   forge_init.py minha-habilidade --local                  # projeto atual (.claude/skills/)
   forge_init.py processador-pdf --path /caminho/custom    # caminho customizado
   forge_init.py api-segura --pipeline-mode deep
@@ -391,7 +420,7 @@ Exemplos:
     parser.add_argument(
         '--path',
         default=None,
-        help="Diretório destino. Padrão: ~/.claude/forge-drafts/"
+        help="Diretório destino. Padrão: Documentos/Skill Forge/rascunhos"
     )
     parser.add_argument(
         '--local',
@@ -415,6 +444,7 @@ Exemplos:
              "Pré-popula o SKILL.md com dados extraídos da dissecação"
     )
     parser.add_argument("--author", help="Nome do autor da skill")
+    parser.add_argument("--with-installer", action="store_true", help="Incluir modelo de instalação multiplataforma")
     return parser.parse_args()
 
 
@@ -435,20 +465,23 @@ def main():
         sys.exit(1)
 
     if args.local:
+        detectar_sistema()
         caminho = str(Path.cwd() / '.claude' / 'skills')
         escopo = "local (visível apenas neste projeto)"
     elif args.path:
-        caminho_resolvido = Path(args.path).resolve()
-        allowed_roots = [Path.home(), Path.cwd().resolve()]
+        caminho_resolvido = Path(args.path).expanduser().resolve()
+        allowed_roots = [Path.home().resolve(), Path.cwd().resolve()]
         if not any(caminho_resolvido.is_relative_to(r) for r in allowed_roots):
-            print(f"❌ Erro: --path deve estar dentro de ~ ou do diretório atual.")
+            allowed_roots.append(pasta_documentos(detectar_sistema()).resolve())
+        if not any(caminho_resolvido.is_relative_to(r) for r in allowed_roots):
+            print("Erro: --path deve estar no perfil, em Documentos ou no diretório atual.")
             print(f"   Recebido: {caminho_resolvido}")
             sys.exit(1)
         caminho = str(caminho_resolvido)
         escopo = "customizado"
     else:
         caminho = str(get_default_skills_path())
-        escopo = "rascunho privado"
+        escopo = "rascunho em Documentos"
 
     print(f"🔨 Forge Init: Criando habilidade '{nome}'")
     print(f"   Destino: {caminho}")
@@ -462,7 +495,7 @@ def main():
     resultado = criar_habilidade(
         nome, caminho,
         pipeline_mode=args.pipeline_mode,
-        author=args.author, from_dissection=args.from_dissection
+        author=args.author, from_dissection=args.from_dissection, with_installer=args.with_installer
     )
 
     if resultado:
@@ -474,11 +507,17 @@ def main():
         print("Preencha o manual e inclua os recursos necessários à execução.")
         for program in ("forge_validate.py", "forge_package.py"):
             command = [sys.executable, str(Path(__file__).with_name(program)), str(resultado)]
-            print(shlex.join(command))
+            if sys.platform == "win32":
+                print("& " + " ".join("'" + arg.replace("'", "''") + "'" for arg in command))
+            else:
+                print(shlex.join(command))
         sys.exit(0)
     else:
         sys.exit(1)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError) as exc:
+        sys.exit(f"Erro ao preparar o destino: {exc}. Use --path para indicar uma pasta.")
